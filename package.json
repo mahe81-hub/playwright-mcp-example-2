@@ -28,7 +28,7 @@
     "wrangler": "^4.171.1"
   },
   "overrides": {
-    "agents": "0.35.0"
+    "agents": "0.3.10"
   },
   "private": true
 }
