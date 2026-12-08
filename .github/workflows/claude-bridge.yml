@@ -10,7 +10,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: claude-bridge-${{ github.event.issue.number }}
+  group: claude-bridge-${{ github.event.comment.id }}
   cancel-in-progress: false
 
 jobs:
@@ -107,7 +107,7 @@ jobs:
           }
 
           // Use only conversation history up to this event, never later queued prompts.
-          const conversationComments = comments.slice(0, sourceCommentIndex + 1).reverse();
+          const conversationComments = comments.slice(sourceCommentIndex).reverse();
           const turns = [];
           for (const comment of conversationComments) {
             const body = String(comment.body ?? "");
