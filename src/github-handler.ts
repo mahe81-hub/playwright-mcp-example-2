@@ -123,7 +123,7 @@ async function revokeGitHubToken(
         Authorization: `Basic ${credentials}`,
         "Content-Type": "application/json",
         "User-Agent": "Cloudflare-Playwright-MCP",
-        "X-GitHub-Api-Version": "2022-11-28",
+        "X-GitHub-Api-Version": "2026-03-10",
       },
       body: JSON.stringify({ access_token: accessToken }),
     },
@@ -246,7 +246,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
               Accept: "application/vnd.github+json",
               Authorization: `Bearer ${tokenData.access_token}`,
               "User-Agent": "Cloudflare-Playwright-MCP",
-              "X-GitHub-Api-Version": "2022-11-28",
+              "X-GitHub-Api-Version": "2026-03-10",
             },
           });
           if (!userResponse.ok) {
