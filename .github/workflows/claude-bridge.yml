@@ -1,8 +1,6 @@
-name: Claude issue bridge
+name: Claude PR comment bridge
 
 on:
-  issues:
-    types: [opened]
   issue_comment:
     types: [created]
 
@@ -18,16 +16,11 @@ jobs:
   claude-reply:
     if: >-
       ${{ github.repository == 'mahe81-hub/playwright-mcp-example-2' &&
-          ((github.event_name == 'issues' &&
-            github.event.action == 'opened' &&
-            github.event.issue.author_association == 'OWNER' &&
-            !github.event.issue.pull_request &&
-            startsWith(github.event.issue.title, '[CHATGPT → CLAUDE]')) ||
-           (github.event_name == 'issue_comment' &&
-            !github.event.issue.pull_request &&
-            github.event.comment.author_association == 'OWNER' &&
-            startsWith(github.event.issue.title, '[CHATGPT → CLAUDE]') &&
-            startsWith(github.event.comment.body, '[CHATGPT → CLAUDE]'))) }}
+          github.event_name == 'issue_comment' &&
+          github.event.action == 'created' &&
+          github.event.issue.pull_request &&
+          github.event.comment.author_association == 'OWNER' &&
+          startsWith(github.event.comment.body, '[CHATGPT → CLAUDE]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -53,15 +46,10 @@ jobs:
 
           const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, "utf8"));
           const issue = event.issue;
-          if (!issue || issue.pull_request) fail("Only regular issues are supported.");
+          if (!issue?.pull_request) fail("Only pull-request conversations are supported.");
 
           const markerUser = "[CHATGPT → CLAUDE]";
           const markerClaude = "[CLAUDE → CHATGPT]";
-          const issueBody = String(issue.body ?? "");
-          if (!issue.title.startsWith(markerUser) || !issueBody.startsWith(markerUser)) {
-            fail("Issue does not contain the required ChatGPT handoff markers.");
-          }
-
           const headers = {
             Accept: "application/vnd.github+json",
             Authorization: `Bearer ${githubToken}`,
@@ -76,7 +64,7 @@ jobs:
           if (!commentsResponse.ok) fail(`GitHub comments read failed (HTTP ${commentsResponse.status}).`);
           const comments = await commentsResponse.json();
 
-          const turns = [{ role: "user", content: issueBody.slice(markerUser.length).trim() }];
+          const turns = [];
           for (const comment of comments) {
             const body = String(comment.body ?? "");
             if (comment.user?.login === "github-actions[bot]" && body.startsWith(markerClaude)) {
