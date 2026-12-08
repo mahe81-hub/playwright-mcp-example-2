@@ -1,209 +1,237 @@
-import { env } from "cloudflare:workers";
 import type { AuthRequest, OAuthHelpers } from "@cloudflare/workers-oauth-provider";
-import { Hono } from "hono";
-import { Octokit } from "octokit";
-import { fetchUpstreamAuthToken, getUpstreamAuthorizeUrl, type Props } from "./utils";
-import {
-	addApprovedClient,
-	bindStateToSession,
-	createOAuthState,
-	generateCSRFProtection,
-	isClientApproved,
-	OAuthError,
-	renderApprovalDialog,
-	validateCSRFToken,
-	validateOAuthState,
-} from "./workers-oauth-utils";
 
-const app = new Hono<{ Bindings: Env & { OAUTH_PROVIDER: OAuthHelpers } }>();
+type OAuthEnv = Env & {
+  OAUTH_PROVIDER: OAuthHelpers;
+};
 
-app.get("/authorize", async (c) => {
-	const oauthReqInfo = await c.env.OAUTH_PROVIDER.parseAuthRequest(c.req.raw);
-	const { clientId } = oauthReqInfo;
-	if (!clientId) {
-		return c.text("Invalid request", 400);
-	}
+const ALLOWED_GITHUB_LOGIN = "mahe81-hub";
+const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
+const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
+const GITHUB_USER_URL = "https://api.github.com/user";
+const CSRF_COOKIE = "__Host-MCP-CSRF";
+const STATE_COOKIE = "__Host-MCP-STATE";
 
-	// Check if client is already approved
-	if (await isClientApproved(c.req.raw, clientId, env.COOKIE_ENCRYPTION_KEY)) {
-		// Skip approval dialog but still create secure state and bind to session
-		const { stateToken } = await createOAuthState(oauthReqInfo, c.env.OAUTH_KV);
-		const { setCookie: sessionBindingCookie } = await bindStateToSession(stateToken);
-		return redirectToGithub(c.req.raw, stateToken, { "Set-Cookie": sessionBindingCookie });
-	}
-
-	// Generate CSRF protection for the approval form
-	const { token: csrfToken, setCookie } = generateCSRFProtection();
-
-	return renderApprovalDialog(c.req.raw, {
-		client: await c.env.OAUTH_PROVIDER.lookupClient(clientId),
-		csrfToken,
-		server: {
-			description: "This is a demo MCP Remote Server using GitHub for authentication.",
-			logo: "https://avatars.githubusercontent.com/u/314135?s=200&v=4",
-			name: "Cloudflare GitHub MCP Server",
-		},
-		setCookie,
-		state: { oauthReqInfo },
-	});
-});
-
-app.post("/authorize", async (c) => {
-	try {
-		// Read form data once
-		const formData = await c.req.raw.formData();
-
-		// Validate CSRF token
-		validateCSRFToken(formData, c.req.raw);
-
-		// Extract state from form data
-		const encodedState = formData.get("state");
-		if (!encodedState || typeof encodedState !== "string") {
-			return c.text("Missing state in form data", 400);
-		}
-
-		let state: { oauthReqInfo?: AuthRequest };
-		try {
-			state = JSON.parse(atob(encodedState));
-		} catch (_e) {
-			return c.text("Invalid state data", 400);
-		}
-
-		if (!state.oauthReqInfo || !state.oauthReqInfo.clientId) {
-			return c.text("Invalid request", 400);
-		}
-
-		// Add client to approved list
-		const approvedClientCookie = await addApprovedClient(
-			c.req.raw,
-			state.oauthReqInfo.clientId,
-			c.env.COOKIE_ENCRYPTION_KEY,
-		);
-
-		// Create OAuth state and bind it to this user's session
-		const { stateToken } = await createOAuthState(state.oauthReqInfo, c.env.OAUTH_KV);
-		const { setCookie: sessionBindingCookie } = await bindStateToSession(stateToken);
-
-		// Set both cookies: approved client list + session binding
-		const headers = new Headers();
-		headers.append("Set-Cookie", approvedClientCookie);
-		headers.append("Set-Cookie", sessionBindingCookie);
-
-		return redirectToGithub(c.req.raw, stateToken, Object.fromEntries(headers));
-	} catch (error: any) {
-		console.error("POST /authorize error:", error);
-		if (error instanceof OAuthError) {
-			return error.toResponse();
-		}
-		// Unexpected non-OAuth error
-		return c.text(`Internal server error: ${error.message}`, 500);
-	}
-});
-
-async function redirectToGithub(
-	request: Request,
-	stateToken: string,
-	headers: Record<string, string> = {},
-) {
-	return new Response(null, {
-		headers: {
-			...headers,
-			location: getUpstreamAuthorizeUrl({
-				client_id: env.GITHUB_CLIENT_ID,
-				redirect_uri: new URL("/callback", request.url).href,
-				scope: "read:user",
-				state: stateToken,
-				upstream_url: "https://github.com/login/oauth/authorize",
-			}),
-		},
-		status: 302,
-	});
+function cookieValue(request: Request, name: string): string | undefined {
+  const cookieHeader = request.headers.get("Cookie") ?? "";
+  for (const part of cookieHeader.split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) return value.join("=");
+  }
+  return undefined;
 }
 
-/**
- * OAuth Callback Endpoint
- *
- * This route handles the callback from GitHub after user authentication.
- * It exchanges the temporary code for an access token, then stores some
- * user metadata & the auth token as part of the 'props' on the token passed
- * down to the client. It ends by redirecting the client back to _its_ callback URL
- *
- * SECURITY: This endpoint validates that the state parameter from GitHub
- * matches both:
- * 1. A valid state token in KV (proves it was created by our server)
- * 2. The __Host-CONSENTED_STATE cookie (proves THIS browser consented to it)
- *
- * This prevents CSRF attacks where an attacker's state token is injected
- * into a victim's OAuth flow.
- */
-app.get("/callback", async (c) => {
-	// Validate OAuth state with session binding
-	// This checks both KV storage AND the session cookie
-	let oauthReqInfo: AuthRequest;
-	let clearSessionCookie: string;
+function cookie(name: string, value: string, maxAge: number): string {
+  return `${name}=${value}; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=${maxAge}`;
+}
 
-	try {
-		const result = await validateOAuthState(c.req.raw, c.env.OAUTH_KV);
-		oauthReqInfo = result.oauthReqInfo;
-		clearSessionCookie = result.clearCookie;
-	} catch (error: any) {
-		if (error instanceof OAuthError) {
-			return error.toResponse();
-		}
-		// Unexpected non-OAuth error
-		return c.text("Internal server error", 500);
-	}
+function clearCookie(name: string): string {
+  return cookie(name, "", 0);
+}
 
-	if (!oauthReqInfo.clientId) {
-		return c.text("Invalid OAuth request data", 400);
-	}
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[char] ?? char);
+}
 
-	// Exchange the code for an access token
-	const [accessToken, errResponse] = await fetchUpstreamAuthToken({
-		client_id: c.env.GITHUB_CLIENT_ID,
-		client_secret: c.env.GITHUB_CLIENT_SECRET,
-		code: c.req.query("code"),
-		redirect_uri: new URL("/callback", c.req.url).href,
-		upstream_url: "https://github.com/login/oauth/access_token",
-	});
-	if (errResponse) return errResponse;
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
-	// Fetch the user info from GitHub
-	const user = await new Octokit({ auth: accessToken }).rest.users.getAuthenticated();
-	const { login, name, email } = user.data;
+function constantTimeEqual(left: string, right: string): boolean {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
 
-	// Only the repository owner may authorize this private browser automation server.
-	if (login.toLowerCase() !== "mahe81-hub") {
-		return c.text("This GitHub account is not authorized to use this MCP server.", 403);
-	}
+function htmlResponse(body: string, setCookie?: string): Response {
+  const headers = new Headers({
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+  });
+  if (setCookie) headers.append("Set-Cookie", setCookie);
+  return new Response(body, { headers });
+}
 
-	// Return back to the MCP client a new token
-	const { redirectTo } = await c.env.OAUTH_PROVIDER.completeAuthorization({
-		metadata: {
-			label: name,
-		},
-		// This will be available through getMcpAuthContext() in MCP handlers.
-		props: {
-			accessToken,
-			email,
-			login,
-			name,
-		} as Props,
-		request: oauthReqInfo,
-		scope: oauthReqInfo.scope,
-		userId: login,
-	});
+export const GitHubHandler: ExportedHandler<OAuthEnv> = {
+  async fetch(request, bindings) {
+    const url = new URL(request.url);
 
-	// Clear the session binding cookie (one-time use) by creating response with headers
-	const headers = new Headers({ Location: redirectTo });
-	if (clearSessionCookie) {
-		headers.set("Set-Cookie", clearSessionCookie);
-	}
+    if (url.pathname === "/authorize" && request.method === "GET") {
+      let oauthRequest: AuthRequest;
+      try {
+        oauthRequest = await bindings.OAUTH_PROVIDER.parseAuthRequest(request);
+      } catch {
+        return new Response("Invalid OAuth authorization request.", { status: 400 });
+      }
 
-	return new Response(null, {
-		status: 302,
-		headers,
-	});
-});
+      if (!oauthRequest.clientId) {
+        return new Response("The OAuth client identifier is missing.", { status: 400 });
+      }
 
-export { app as GitHubHandler };
+      const requestId = crypto.randomUUID();
+      const csrfToken = crypto.randomUUID();
+      await bindings.OAUTH_KV.put(
+        `oauth:pending:${requestId}`,
+        JSON.stringify(oauthRequest),
+        { expirationTtl: 600 },
+      );
+
+      const client = await bindings.OAUTH_PROVIDER.lookupClient(oauthRequest.clientId);
+      const clientName = escapeHtml(client?.clientName || "MCP client");
+
+      return htmlResponse(
+        `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Authorize MCP access</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#f5f6f8;color:#202124;margin:0;padding:24px}
+main{max-width:520px;margin:8vh auto;background:white;padding:28px;border-radius:14px;box-shadow:0 4px 24px #0001}
+button{background:#1769e0;color:white;border:0;border-radius:8px;padding:12px 20px;font-size:16px}
+small{color:#555} .actions{margin-top:24px}
+</style></head>
+<body><main><h1>Authorize browser access</h1>
+<p><strong>${clientName}</strong> is requesting access to your Cloudflare Playwright browser.</p>
+<p>Continue to sign in with GitHub. Only the GitHub account <strong>${ALLOWED_GITHUB_LOGIN}</strong> is allowed.</p>
+<p><small>You will be asked to approve this MCP client. The server issues a separate, limited MCP token; your GitHub password is never shared with the client.</small></p>
+<form method="post" action="/authorize">
+<input type="hidden" name="request_id" value="${requestId}">
+<input type="hidden" name="csrf_token" value="${csrfToken}">
+<div class="actions"><button type="submit">Continue with GitHub</button></div>
+</form></main></body></html>`,
+        cookie(CSRF_COOKIE, csrfToken, 600),
+      );
+    }
+
+    if (url.pathname === "/authorize" && request.method === "POST") {
+      const form = await request.formData();
+      const requestId = form.get("request_id");
+      const submittedCsrf = form.get("csrf_token");
+      const storedCsrf = cookieValue(request, CSRF_COOKIE);
+
+      if (
+        typeof requestId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(requestId) ||
+        typeof submittedCsrf !== "string" ||
+        !storedCsrf ||
+        !constantTimeEqual(submittedCsrf, storedCsrf)
+      ) {
+        return new Response("Invalid or expired authorization form. Please restart the connection.", { status: 400 });
+      }
+
+      const pendingKey = `oauth:pending:${requestId}`;
+      const pending = await bindings.OAUTH_KV.get(pendingKey);
+      await bindings.OAUTH_KV.delete(pendingKey);
+      if (!pending) {
+        return new Response("This authorization request has expired. Please reconnect the MCP client.", { status: 400 });
+      }
+
+      const oauthRequest = JSON.parse(pending) as AuthRequest;
+      const state = crypto.randomUUID();
+      await bindings.OAUTH_KV.put(
+        `oauth:state:${state}`,
+        JSON.stringify(oauthRequest),
+        { expirationTtl: 600 },
+      );
+
+      const callbackUrl = new URL("/callback", url.origin).toString();
+      const githubUrl = new URL(GITHUB_AUTHORIZE_URL);
+      githubUrl.searchParams.set("client_id", bindings.GITHUB_CLIENT_ID);
+      githubUrl.searchParams.set("redirect_uri", callbackUrl);
+      githubUrl.searchParams.set("scope", "read:user");
+      githubUrl.searchParams.set("state", state);
+
+      const headers = new Headers({ Location: githubUrl.toString(), "Cache-Control": "no-store" });
+      headers.append("Set-Cookie", clearCookie(CSRF_COOKIE));
+      headers.append("Set-Cookie", cookie(STATE_COOKIE, await sha256(state), 600));
+      return new Response(null, { status: 302, headers });
+    }
+
+    if (url.pathname === "/callback" && request.method === "GET") {
+      const state = url.searchParams.get("state");
+      const stateCookie = cookieValue(request, STATE_COOKIE);
+      if (!state || !stateCookie || !constantTimeEqual(await sha256(state), stateCookie)) {
+        return new Response("Invalid OAuth state. Please restart the connection.", { status: 400 });
+      }
+
+      const stateKey = `oauth:state:${state}`;
+      const storedRequest = await bindings.OAUTH_KV.get(stateKey);
+      await bindings.OAUTH_KV.delete(stateKey);
+      if (!storedRequest) {
+        return new Response("This OAuth request has expired. Please reconnect the MCP client.", { status: 400 });
+      }
+
+      const code = url.searchParams.get("code");
+      if (!code) {
+        return new Response("GitHub did not return an authorization code.", { status: 400 });
+      }
+
+      const tokenResponse = await fetch(GITHUB_TOKEN_URL, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+          client_id: bindings.GITHUB_CLIENT_ID,
+          client_secret: bindings.GITHUB_CLIENT_SECRET,
+          code,
+          redirect_uri: new URL("/callback", url.origin).toString(),
+        }),
+      });
+
+      if (!tokenResponse.ok) {
+        return new Response("GitHub sign-in failed. Please try again.", { status: 502 });
+      }
+
+      const tokenData = await tokenResponse.json() as { access_token?: string; error?: string };
+      if (!tokenData.access_token) {
+        return new Response("GitHub did not issue an access token.", { status: 502 });
+      }
+
+      const userResponse = await fetch(GITHUB_USER_URL, {
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${tokenData.access_token}`,
+          "User-Agent": "Cloudflare-Playwright-MCP",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+      });
+      if (!userResponse.ok) {
+        return new Response("Could not verify the GitHub account.", { status: 502 });
+      }
+
+      const user = await userResponse.json() as { login?: string; name?: string | null };
+      if (!user.login || user.login.toLowerCase() !== ALLOWED_GITHUB_LOGIN) {
+        return new Response(`Access denied. Only the GitHub account ${ALLOWED_GITHUB_LOGIN} is authorized.`, { status: 403 });
+      }
+
+      const oauthRequest = JSON.parse(storedRequest) as AuthRequest;
+      const { redirectTo } = await bindings.OAUTH_PROVIDER.completeAuthorization({
+        metadata: { label: user.name || user.login },
+        props: { login: user.login, name: user.name || user.login },
+        request: oauthRequest,
+        scope: oauthRequest.scope,
+        userId: user.login,
+      });
+
+      const headers = new Headers({ Location: redirectTo, "Cache-Control": "no-store" });
+      headers.append("Set-Cookie", clearCookie(STATE_COOKIE));
+      return new Response(null, { status: 302, headers });
+    }
+
+    return new Response("Not Found", { status: 404 });
+  },
+};
