@@ -83,6 +83,24 @@ test("does not allow a loopback Origin against the production resource", () => {
   assert.equal(guardMcpRequest(request, RESOURCE)?.status, 403);
 });
 
+test("does not treat HTTPS loopback as local development", () => {
+  const resource = "http://localhost:8787/mcp";
+  const request = new Request("https://localhost:8787/mcp", {
+    method: "POST",
+    headers: { Origin: "http://127.0.0.1:3000" },
+  });
+  assert.equal(guardMcpRequest(request, resource)?.status, 404);
+});
+
+test("local development still rejects untrusted browser Origins", () => {
+  const resource = "http://localhost:8787/mcp";
+  const request = new Request(resource, {
+    method: "POST",
+    headers: { Origin: "https://attacker.example" },
+  });
+  assert.equal(guardMcpRequest(request, resource)?.status, 403);
+});
+
 test("rejects a non-HTTPS production resource", () => {
   const request = new Request("https://attacker.example/mcp", { method: "POST" });
   assert.equal(guardMcpRequest(request, "http://example.com/mcp")?.status, 404);
