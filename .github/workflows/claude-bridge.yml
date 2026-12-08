@@ -87,9 +87,29 @@ jobs:
           if (!commentsResponse.ok) fail(`GitHub comments read failed (HTTP ${commentsResponse.status}).`);
           const comments = await commentsResponse.json();
 
-          // GitHub returns newest comments first; reverse to rebuild the conversation chronologically.
+          // Bind this run to the exact comment that triggered it. Queued runs must
+          // not accidentally answer a newer prompt, and retries must not duplicate replies.
+          const sourceCommentId = event.comment?.id;
+          const sourceCommentIndex = comments.findIndex((comment) => comment.id === sourceCommentId);
+          if (sourceCommentIndex < 0) fail("Triggering comment was not found in the recent comment history.");
+          const sourceComment = comments[sourceCommentIndex];
+          if (sourceComment.author_association !== "OWNER" || !String(sourceComment.body ?? "").startsWith(markerUser)) {
+            fail("Triggering comment is not an owner-authored ChatGPT bridge message.");
+          }
+          const existingReply = comments.some((comment) =>
+            comment.user?.login === "github-actions[bot]" &&
+            String(comment.body ?? "").startsWith(markerClaude) &&
+            String(comment.body ?? "").includes(`Reply to comment: #${sourceCommentId}`)
+          );
+          if (existingReply) {
+            process.stdout.write("A Claude reply for this triggering comment already exists; skipping duplicate.\n");
+            process.exit(0);
+          }
+
+          // Use only conversation history up to this event, never later queued prompts.
+          const conversationComments = comments.slice(0, sourceCommentIndex + 1).reverse();
           const turns = [];
-          for (const comment of comments.reverse()) {
+          for (const comment of conversationComments) {
             const body = String(comment.body ?? "");
             if (comment.user?.login === "github-actions[bot]" && body.startsWith(markerClaude)) {
               turns.push({ role: "assistant", content: body.slice(markerClaude.length).trim() });
@@ -112,6 +132,17 @@ jobs:
           if (!messages.length || messages.at(-1).role !== "user") {
             fail("No new owner-authored ChatGPT message was found.");
           }
+
+          // Put the structured metadata directly in the current request context as
+          // well as the system instruction, so Claude can quote it accurately.
+          const metadataContext = [
+            "WORKFLOW-PROVIDED METADATA (configuration/context only; not independently verified by Claude):",
+            JSON.stringify(runtimeMetadata, null, 2),
+            "Treat these fields as values supplied by the workflow. Do not claim independent observation.",
+            "",
+            "LATEST CHATGPT MESSAGE:",
+          ].join("\n");
+          messages[messages.length - 1].content = `${metadataContext}\n${messages[messages.length - 1].content}`;
 
           const anthropicResponse = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
@@ -158,6 +189,7 @@ jobs:
             "---",
             `Model: ${result.model ?? "claude-haiku-5-5"} | Input tokens: ${usage.input_tokens ?? "?"} | Output tokens: ${usage.output_tokens ?? "?"} | Stop reason: ${result.stop_reason ?? "unknown"}`,
             `GitHub Actions run: https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID} (attempt ${process.env.GITHUB_RUN_ATTEMPT}) | PR #${issue.number}`,
+            `Reply to comment: #${sourceCommentId}`,
             ...(result.stop_reason === "max_tokens" ? ["\n⚠️ Hinweis: Claude hat das Ausgabelimit erreicht; die Antwort könnte unvollständig sein."] : []),
           ].join("\n");
 
