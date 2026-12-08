@@ -103,3 +103,62 @@ The collaboration is working only when all are true:
 - Challenges receive explicit, evidence-backed answers.
 - Accepted changes pass relevant CI; unresolved risks are documented.
 - No unauthorized cost, credential, permission, or production change occurs.
+
+
+## 9. Free-tier manual two-way handoff
+
+When Claude is on the Free plan, do not attempt to run Claude Code in GitHub Actions. The documented `CLAUDE_CODE_OAUTH_TOKEN` path requires a Pro, Max, Team, or Enterprise subscription, while an Anthropic API key or Workload Identity Federation uses separately billed API/Console access. Do not create an API key, enable billing, or use a paid fallback.
+
+Use this explicit human-triggered relay instead:
+
+1. ChatGPT creates a self-contained review packet containing the exact task, relevant source excerpts or public repository links, the pinned commit SHA, and the no-cost/no-secrets/no-write constraints.
+2. The user pastes the packet into the ordinary Claude Free chat at https://claude.ai/new. This is the actual delivery step; a GitHub comment alone does not invoke Claude.
+3. Claude performs an independent review and returns the structured response in section 3, including evidence, counterarguments, uncertainty, and proposed tests.
+4. The user pastes Claude's complete response back into the ChatGPT conversation.
+5. ChatGPT verifies each material claim against the pinned source and primary references, identifies agreements and disagreements, and prepares a focused follow-up packet for Claude if needed.
+6. Repeat the challenge/reply cycle until the material objections are resolved or explicitly recorded as unknown.
+7. Only then create a proposed code change on a separate branch/PR, and ask Claude to review the exact diff and commit before merging.
+
+### Copy-ready review packet
+
+```text
+[CHATGPT → CLAUDE]
+
+Task:
+[One specific question or goal]
+
+Repository and exact version:
+[Repository URL]
+[Commit SHA]
+
+Relevant context:
+[Relevant source excerpts, files, test output, and primary references]
+
+Please work independently first. Do not assume ChatGPT's conclusion is correct.
+
+Please return:
+1. Your independent conclusion and confidence.
+2. Findings labelled VERIFIED / INFERRED / UNKNOWN / DISPUTED.
+3. Exact evidence for each material finding.
+4. A point-by-point challenge to any assumptions or claims in the supplied context.
+5. The strongest counterargument to your own conclusion.
+6. The smallest safe next step and a test that could falsify your recommendation.
+7. What you could not verify.
+
+Constraints:
+- Free-tier/manual workflow only; no paid API, billing, upgrade, or auto top-up.
+- Do not request, expose, or generate credentials or tokens.
+- Do not change files, permissions, production configuration, or deploy.
+- Do not claim to have accessed a repository or run a test unless you actually did.
+- If repository access is unavailable, say so and review only the supplied excerpts.
+```
+
+### Honest status labels
+
+- `PREPARED`: ChatGPT has written a handoff, but it has not been delivered.
+- `SENT BY USER`: the user pasted it into Claude.
+- `CLAUDE RESPONSE RECEIVED`: Claude's actual response is present in the ChatGPT conversation.
+- `CROSS-CHECKED`: ChatGPT has independently checked the claims against the pinned source.
+- `CONVERGED`: both sides have addressed material objections, or remaining uncertainty is explicitly documented.
+
+Never label a task as sent, reviewed, or agreed merely because a GitHub comment exists.
