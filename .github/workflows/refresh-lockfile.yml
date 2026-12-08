@@ -37,6 +37,7 @@ jobs:
         run: npm audit fix --package-lock-only --ignore-scripts
       - name: Install locked dependencies
         run: npm ci
+      # Regenerate the committed runtime and binding declarations after Wrangler config changes.
       - name: Regenerate Worker types from Wrangler configuration
         run: npx wrangler types worker-configuration.d.ts
       - name: Verify generated Worker types
