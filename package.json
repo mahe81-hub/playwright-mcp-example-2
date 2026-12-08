@@ -26,5 +26,6 @@
   },
   "overrides": {
     "agents": "0.35.0"
-  }
+  },
+  "private": true
 }
