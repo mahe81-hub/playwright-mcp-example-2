@@ -57,7 +57,7 @@ Copy `.dev.vars.example` to `.dev.vars` and fill it with development-only GitHub
 
 ## Security checks
 
-- GitHub Actions runs a TypeScript build, reports npm advisories, and blocks high/critical vulnerabilities across production and development dependencies.
+- GitHub Actions runs a TypeScript build, reports npm advisories, and blocks every known vulnerability across production and development dependencies.
 - CodeQL runs extended JavaScript/TypeScript security analysis on pull requests, pushes, and weekly.
 - Dependabot checks npm dependencies and GitHub Actions weekly.
 - CI actions are pinned to reviewed commit SHAs.
@@ -69,5 +69,5 @@ The GitHub OAuth allowlist currently permits only `mahe81-hub`. To authorize ano
 
 ## Upstream maintenance status
 
-The upstream `cloudflare/playwright-mcp` repository was archived by Cloudflare on 2026-10-12 and is read-only. This project therefore cannot rely on future upstream security fixes. Dependency audits and OAuth protection reduce risk but do not replace maintenance of the browser automation engine itself. Reassess the upstream implementation before production deployment and whenever new security advisories appear.
+The original `cloudflare/playwright-mcp` repository was archived on 2026-10-12, but Cloudflare moved the package into its `browser-run` monorepo. The current documented package is `@cloudflare/playwright-mcp` 0.0.6, based on upstream Playwright MCP 0.0.30. An independent security report describes a DNS-rebinding risk in that 0.0.30 transport. Because this project uses the legacy `McpAgent` transport, its Worker wrapper validates the canonical Host and allowlists browser Origins before forwarding authenticated MCP requests. Keep monitoring the new monorepo and package releases; npm audit does not detect application-level transport flaws.
 
