@@ -1,8 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { guardMcpRequest } from "../src/request-guard.ts";
+import { guardCanonicalHost, guardMcpRequest } from "../src/request-guard.ts";
 
 const RESOURCE = "https://playwright-mcp-example.66trust66.workers.dev/mcp";
+
+test("pins OAuth routes such as /authorize to the canonical Host", () => {
+  const request = new Request("https://attacker.example/authorize", { method: "GET" });
+  assert.equal(guardCanonicalHost(request, RESOURCE)?.status, 404);
+});
+
+test("Host validation does not apply the MCP Origin allowlist to OAuth consent", () => {
+  const request = new Request(new URL("/authorize", RESOURCE), {
+    method: "POST",
+    headers: { Origin: "https://identity-provider.example" },
+  });
+  assert.equal(guardCanonicalHost(request, RESOURCE), null);
+});
 
 test("allows a native client with no Origin on the canonical HTTPS host", () => {
   const request = new Request(RESOURCE, { method: "POST" });
