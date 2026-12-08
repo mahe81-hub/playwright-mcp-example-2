@@ -51,7 +51,7 @@ test("rejects untrusted Origins on CORS preflight requests", () => {
 });
 
 test("rejects malformed and opaque Origins", () => {
-  for (const origin of ["not-an-origin", "null", "https://chatgpt.com/other-path"]) {
+  for (const origin of ["", "not-an-origin", "null", "https://chatgpt.com/other-path"]) {
     const request = new Request(RESOURCE, { method: "POST", headers: { Origin: origin } });
     assert.equal(guardMcpRequest(request, RESOURCE)?.status, 403, origin);
   }
