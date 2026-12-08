@@ -21,7 +21,7 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 
 ## Hard constraints
 - No deployment or production Cloudflare configuration changes without the user's separate, explicit approval.
-- No paid API calls, purchases, subscriptions, automatic top-ups, or other new costs.
+- No API calls or other actions that can create new charges, purchases, subscriptions, or automatic top-ups. The user has explicitly authorized bounded Anthropic API calls using only the already-funded prepaid balance; never enable auto-reload or add credits. If prepaid credits are exhausted, stop.
 - Do not start Browser Rendering or live browser tests unless confirmed to be within the user's existing free allowance and incapable of incurring a charge.
 - Never ask the user to paste secrets, tokens, passwords, or credentials into chat or commit them.
 - Never automate Claude.ai or ChatGPT consumer web/mobile interfaces with browser scripts, scraping, session cookies, or stored consumer credentials. Anthropic's Consumer Terms prohibit automated/non-human access to Claude consumer services except via an Anthropic API key or explicit permission; its Claude Code legal guidance prohibits third-party relays using consumer subscription credentials or session tokens.
@@ -43,7 +43,7 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 - Full OAuth consent-to-token runtime integration has not yet been verified end to end.
 - Simultaneous browser sessions from multiple MCP clients remain unverified with the current legacy Playwright package line. Do not upgrade blindly; inspect upstream compatibility and test first.
 - OpenAI's current custom-MCP documentation lists Business and Enterprise/Edu on ChatGPT web; the current ChatGPT Free iPhone app does not support attaching this custom MCP server. Do not spend time trying to bypass this client-side product limitation with Worker changes.
-- The `.github/workflows/claude-bridge.yml` workflow provides a bounded GitHub Pull Request comment mailbox that invokes the Anthropic Messages API with the repository secret `ANTHROPIC_API_KEY`. It uses prepaid Console API credits, not Claude Free. The workflow is not live until the owner adds the secret and a real Claude reply is observed. Never claim Claude read or answered unless the reply is visible.
+- The `.github/workflows/claude-bridge.yml` workflow is merged into `main` and provides a bounded GitHub Pull Request comment mailbox that invokes the Anthropic Messages API with the repository secret `ANTHROPIC_API_KEY`. It uses only the user's existing prepaid Console API balance, not Claude Free. The workflow is eligible to run, but cannot make a model call until the owner adds the secret; verify prepaid billing and disabled auto-reload before the first call. Never claim Claude read or answered unless the reply is visible.
 
 ## Recommended workflow
 1. Inspect current main, open PRs, workflow runs, source, tests, lockfiles, and relevant official documentation before proposing changes.
