@@ -32,6 +32,11 @@ export function guardCanonicalHost(request: Request, resource: string): Response
   return null;
 }
 
+/** Routes that accept browser-originated API calls or mutate OAuth client/token state. */
+export function requiresTrustedOrigin(pathname: string): boolean {
+  return pathname.startsWith("/mcp") || pathname === "/register" || pathname === "/token";
+}
+
 /** Reject browser Origins outside the explicitly trusted MCP clients. */
 export function guardMcpOrigin(request: Request): Response | null {
   const requestUrl = new URL(request.url);
