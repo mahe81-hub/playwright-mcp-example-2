@@ -54,7 +54,7 @@ The client should discover OAuth metadata from the endpoint and open the browser
 
 ## Local development
 
-Copy `.dev.vars.example` to `.dev.vars` and fill it with development-only GitHub OAuth credentials. Configure a local KV namespace in Wrangler for the OAuth state store. `.dev.vars` is ignored by Git.
+Copy `.dev.vars.example` to `.dev.vars`. It sets `MCP_RESOURCE=http://localhost:8787/mcp` for local OAuth metadata and the canonical callback origin. Create a separate development GitHub OAuth App with homepage `http://localhost:8787` and callback `http://localhost:8787/callback`; use only its development Client ID and Secret in `.dev.vars`, never the production OAuth credentials. Configure a local KV namespace in Wrangler for the OAuth state store. `.dev.vars` is ignored by Git.
 
 ## Security checks
 
@@ -72,3 +72,10 @@ The GitHub OAuth allowlist currently permits only `mahe81-hub`. To authorize ano
 
 The original `cloudflare/playwright-mcp` repository was archived on 2026-10-12, but Cloudflare moved the package into its `browser-run` monorepo. The current documented package is `@cloudflare/playwright-mcp` 0.0.6, based on upstream Playwright MCP 0.0.30. An independent security report describes a DNS-rebinding risk in that 0.0.30 transport. Because this project uses the legacy `McpAgent` transport, its Worker wrapper validates the canonical Host and allowlists browser Origins before forwarding authenticated MCP requests. Keep monitoring the new monorepo and package releases; npm audit does not detect application-level transport flaws.
 
+
+
+## Dependency compatibility notes
+
+- The published `@cloudflare/playwright-mcp` package declares `agents ^0.0.109`. That version line falls below the fixed versions for known Agents advisories (0.3.7 and 0.3.10), so this project overrides it to `agents 0.35.0`. The current `McpAgent` API still type-checks and the security tests/build pass, but this override is outside the package's declared range; a deployed runtime smoke test is still required before production.
+- The MCP package currently relies on the legacy Workers-compatible `@cloudflare/playwright/fs` export. The Browser Run monorepo notes that newer `@cloudflare/playwright` 1.x releases removed that export, so do not upgrade this dependency independently until the MCP package is adapted and tested.
+- Cloudflare marks `McpAgent` deprecated and feature-frozen. Migration to the stateless MCP SDK v2 handler is a separate architecture task and must be planned and tested explicitly.
