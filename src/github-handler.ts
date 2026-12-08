@@ -1,4 +1,4 @@
-import { hasAmbiguousCallbackParams, isAllowedGitHubIdentity, readGitHubAccessToken } from "./oauth-validation.ts";
+import { hasAmbiguousCallbackParams, isAllowedGitHubIdentity, readGitHubAccessToken } from "./oauth-validation";
 import {
   AuthorizationError,
   authorizationErrorRedirect,
