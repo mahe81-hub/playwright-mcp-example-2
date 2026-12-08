@@ -10,6 +10,7 @@ type OAuthEnv = Env & {
 };
 
 const ALLOWED_GITHUB_LOGIN = "mahe81-hub";
+const ALLOWED_GITHUB_USER_ID = 365743153;
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 const GITHUB_USER_URL = "https://api.github.com/user";
@@ -178,6 +179,8 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
         githubUrl.searchParams.set("client_id", bindings.GITHUB_CLIENT_ID);
         githubUrl.searchParams.set("redirect_uri", new URL("/callback", url.origin).toString());
         githubUrl.searchParams.set("scope", "read:user");
+        githubUrl.searchParams.set("allow_signup", "false");
+        githubUrl.searchParams.set("prompt", "select_account");
         githubUrl.searchParams.set("state", upstream.state);
         githubUrl.searchParams.set("code_challenge", challenge);
         githubUrl.searchParams.set("code_challenge_method", "S256");
@@ -249,8 +252,12 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
           if (!userResponse.ok) {
             throw new Error(`GitHub identity lookup failed with status ${userResponse.status}`);
           }
-          const user = await userResponse.json() as { login?: string };
-          login = user.login;
+          const user = await userResponse.json() as { id?: number; login?: string };
+          if (user.id !== ALLOWED_GITHUB_USER_ID) {
+            login = undefined;
+          } else {
+            login = user.login;
+          }
         } finally {
           // The GitHub token is used only to verify identity and is immediately revoked.
           await revokeGitHubToken(bindings.GITHUB_CLIENT_ID, bindings.GITHUB_CLIENT_SECRET, tokenData.access_token);
