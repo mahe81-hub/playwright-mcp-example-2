@@ -16,7 +16,7 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@cloudflare/playwright-mcp": "^0.0.3"
+    "@cloudflare/playwright-mcp": "^0.0.6"
   },
   "devDependencies": {
     "@types/node": "^22.14.1",
