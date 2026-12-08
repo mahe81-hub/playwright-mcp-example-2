@@ -1,3 +1,4 @@
+import { hasAmbiguousCallbackParams, isAllowedGitHubIdentity, readGitHubAccessToken } from "./oauth-validation";
 import {
   AuthorizationError,
   authorizationErrorRedirect,
@@ -135,6 +136,7 @@ async function revokeGitHubToken(
         "X-GitHub-Api-Version": "2026-03-10",
       },
       body: JSON.stringify({ access_token: accessToken }),
+      signal: AbortSignal.timeout(10_000),
     },
   );
   if (response.status !== 204) {
@@ -212,6 +214,12 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
       try {
         const { request: authRequest, data, headers: callbackHeaders } = await oauth.finishUpstream<{ verifier: string }>(request);
         noStoreHeaders(callbackHeaders);
+        if (hasAmbiguousCallbackParams(url)) {
+          return new Response("Ungültige GitHub-Rückmeldung. Bitte Anmeldung erneut starten.", {
+            status: 400,
+            headers: callbackHeaders,
+          });
+        }
         const upstreamError = url.searchParams.get("error");
         if (upstreamError) {
           callbackHeaders.set("Location", authorizationErrorRedirect(authRequest, "access_denied"));
@@ -239,6 +247,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
             redirect_uri: new URL("/callback", callbackOrigin).toString(),
             code_verifier: data.verifier,
           }),
+          signal: AbortSignal.timeout(10_000),
         });
 
         if (!tokenResponse.ok) {
@@ -248,8 +257,17 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
           });
         }
 
-        const tokenData = await tokenResponse.json() as { access_token?: string; error?: string };
-        if (!tokenData.access_token) {
+        let tokenPayload: unknown;
+        try {
+          tokenPayload = await tokenResponse.json();
+        } catch {
+          return new Response("GitHub hat eine ungültige Token-Antwort zurückgegeben.", {
+            status: 502,
+            headers: callbackHeaders,
+          });
+        }
+        const accessToken = readGitHubAccessToken(tokenPayload);
+        if (!accessToken) {
           return new Response("GitHub hat kein Zugriffstoken ausgegeben.", {
             status: 502,
             headers: callbackHeaders,
@@ -261,23 +279,27 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
           const userResponse = await fetch(GITHUB_USER_URL, {
             headers: {
               Accept: "application/vnd.github+json",
-              Authorization: `Bearer ${tokenData.access_token}`,
+              Authorization: `Bearer ${accessToken}`,
               "User-Agent": "Cloudflare-Playwright-MCP",
               "X-GitHub-Api-Version": "2026-03-10",
             },
+            signal: AbortSignal.timeout(10_000),
           });
           if (!userResponse.ok) {
             throw new Error(`GitHub identity lookup failed with status ${userResponse.status}`);
           }
-          const user = await userResponse.json() as { id?: number; login?: string };
-          if (user.id !== ALLOWED_GITHUB_USER_ID) {
-            login = undefined;
-          } else {
-            login = user.login;
+          let userPayload: unknown;
+          try {
+            userPayload = await userResponse.json();
+          } catch {
+            throw new Error("GitHub identity response was not valid JSON");
+          }
+          if (isAllowedGitHubIdentity(userPayload, ALLOWED_GITHUB_USER_ID, ALLOWED_GITHUB_LOGIN)) {
+            login = userPayload.login;
           }
         } finally {
           // The GitHub token is used only to verify identity and is immediately revoked.
-          await revokeGitHubToken(bindings.GITHUB_CLIENT_ID, bindings.GITHUB_CLIENT_SECRET, tokenData.access_token);
+          await revokeGitHubToken(bindings.GITHUB_CLIENT_ID, bindings.GITHUB_CLIENT_SECRET, accessToken);
         }
 
         if (!login || login.toLowerCase() !== ALLOWED_GITHUB_LOGIN) {
