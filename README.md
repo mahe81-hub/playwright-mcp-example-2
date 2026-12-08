@@ -9,6 +9,7 @@ This Worker exposes Cloudflare Playwright browser tools through a remote MCP end
 - The short-lived GitHub access token is used only to verify identity and is revoked immediately; it is never stored in the MCP grant or passed to the MCP client.
 - Browser tools are limited to core interaction, tab management, and waiting. File transfer, browser history, PDF export, and testing helpers are disabled.
 - The MCP route checks the canonical Worker host and allowlists browser Origins for ChatGPT (`chatgpt.com`, `chat.openai.com`) and Claude (`claude.ai`). Native clients that omit `Origin` remain supported; unknown browser Origins are rejected.
+- Automated regression tests cover Host mismatches, trusted and untrusted Origins, CORS preflights, and the local-development exception.
 - MCP clients connect to `/mcp` using the OAuth authorization flow.
 - GitHub is used only to authenticate the account owner. The OAuth callback accepts only the GitHub account `mahe81-hub`.
 - Every new MCP client authorization displays a consent screen.
