@@ -78,15 +78,11 @@ jobs:
 
           const turns = [{ role: "user", content: issueBody.slice(markerUser.length).trim() }];
           for (const comment of comments) {
-            if (comment.user?.login === event.sender?.login) {
-              // Owner-authored ChatGPT messages are the only user turns accepted.
-            }
-            if (comment.author_association !== "OWNER") continue;
             const body = String(comment.body ?? "");
-            if (body.startsWith(markerUser)) {
-              turns.push({ role: "user", content: body.slice(markerUser.length).trim() });
-            } else if (body.startsWith(markerClaude)) {
+            if (comment.user?.login === "github-actions[bot]" && body.startsWith(markerClaude)) {
               turns.push({ role: "assistant", content: body.slice(markerClaude.length).trim() });
+            } else if (comment.author_association === "OWNER" && body.startsWith(markerUser)) {
+              turns.push({ role: "user", content: body.slice(markerUser.length).trim() });
             }
           }
 
