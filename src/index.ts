@@ -23,7 +23,7 @@ const protectedMcpHandler: ExportedHandler<Env> = {
   async fetch(request, bindings, ctx) {
     const requestUrl = new URL(request.url);
     const resourceUrl = new URL(bindings.MCP_RESOURCE);
-    const isLocalDevelopment = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(requestUrl.hostname);
+    const isLocalDevelopment = requestUrl.protocol === "http:" && ["localhost", "127.0.0.1", "::1", "[::1]"].includes(requestUrl.hostname);
 
     // Reject DNS-rebinding Host headers before the legacy MCP transport sees the request.
     if (!isLocalDevelopment && (resourceUrl.protocol !== "https:" || requestUrl.origin !== resourceUrl.origin)) {
