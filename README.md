@@ -10,6 +10,7 @@ This Worker exposes Cloudflare Playwright browser tools through a remote MCP end
 - Browser tools are limited to core interaction, tab management, and waiting. File transfer, browser history, PDF export, and testing helpers are disabled.
 - Every Worker endpoint is pinned to the canonical resource host. The MCP, dynamic-registration, and token routes additionally allowlist browser Origins for ChatGPT (`chatgpt.com`, `chat.openai.com`) and Claude (`claude.ai`). Native clients that omit `Origin` remain supported; unknown browser Origins are rejected.
 - Automated regression tests cover Host mismatches, trusted and untrusted Origins, CORS preflights, and the local-development exception.
+- CI also bundles the Worker with Wrangler's `--dry-run` mode; this does not deploy or change the live Worker.
 - MCP clients connect to `/mcp` using the OAuth authorization flow.
 - GitHub is used only to authenticate the account owner. The OAuth callback accepts only the GitHub account `mahe81-hub`.
 - Every new MCP client authorization displays a consent screen.
