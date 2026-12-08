@@ -20,6 +20,8 @@ const oauthProvider = new OAuthProvider<Env>({
   apiRoute: "/mcp",
   authorizeEndpoint: "/authorize",
   clientRegistrationEndpoint: "/register",
+  // Expire inactive dynamic client registrations after 30 days; active clients renew on use.
+  clientRegistrationTTL: 2_592_000,
   defaultHandler: {
     fetch(request, bindings, ctx) {
       return GitHubHandler.fetch!(request, bindings as OAuthEnv, ctx);
