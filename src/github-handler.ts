@@ -39,11 +39,17 @@ async function createPkcePair(): Promise<{ verifier: string; challenge: string }
   return { verifier, challenge: base64Url(new Uint8Array(digest)) };
 }
 
-function htmlResponse(body: string, headers = new Headers()): Response {
-  headers.set("Content-Type", "text/html; charset=utf-8");
+function noStoreHeaders(headers = new Headers()): Headers {
   headers.set("Cache-Control", "no-store");
+  headers.set("Pragma", "no-cache");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "no-referrer");
+  return headers;
+}
+
+function htmlResponse(body: string, headers = new Headers()): Response {
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  noStoreHeaders(headers);
   headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
   headers.set("X-Frame-Options", "DENY");
   return new Response(body, { headers });
@@ -95,14 +101,14 @@ ${scopeList}
 
 function authorizationError(error: unknown): Response {
   if (error instanceof AuthorizationError) {
-    if (error.redirectTo) return Response.redirect(error.redirectTo, 302);
+    if (error.redirectTo) {
+      const headers = noStoreHeaders();
+      headers.set("Location", error.redirectTo);
+      return new Response(null, { status: 302, headers });
+    }
     return new Response(escapeHtml(error.description), {
       status: 400,
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
+      headers: noStoreHeaders(new Headers({ "Content-Type": "text/plain; charset=utf-8" })),
     });
   }
   throw error;
@@ -159,13 +165,13 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
         if (typeof handle !== "string" || handle.length < 32 || handle.length > 512) {
           return new Response("Ungültige oder abgelaufene Freigabe. Bitte erneut verbinden.", {
             status: 400,
-            headers: { "Cache-Control": "no-store" },
+            headers: noStoreHeaders(),
           });
         }
 
         if (form.get("decision") !== "approve") {
           const denied = await oauth.denyConsent(request, handle);
-          return new Response(null, { status: 302, headers: denied.headers });
+          return new Response(null, { status: 302, headers: noStoreHeaders(denied.headers) });
         }
 
         const approved = await oauth.approveConsent(request, handle);
@@ -174,6 +180,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
           data: { verifier },
           headers: approved.headers,
         });
+        noStoreHeaders(upstream.headers);
 
         const githubUrl = new URL(GITHUB_AUTHORIZE_URL);
         githubUrl.searchParams.set("client_id", bindings.GITHUB_CLIENT_ID);
@@ -195,6 +202,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
     if (url.pathname === "/callback" && request.method === "GET") {
       try {
         const { request: authRequest, data, headers: callbackHeaders } = await oauth.finishUpstream<{ verifier: string }>(request);
+        noStoreHeaders(callbackHeaders);
         const upstreamError = url.searchParams.get("error");
         if (upstreamError) {
           callbackHeaders.set("Location", authorizationErrorRedirect(authRequest, "access_denied"));
@@ -288,7 +296,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
 
     return new Response("Not Found", {
       status: 404,
-      headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+      headers: noStoreHeaders(),
     });
   },
 };
