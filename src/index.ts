@@ -38,7 +38,8 @@ const worker: ExportedHandler<Env> = {
     const hostRejection = guardCanonicalHost(request, bindings.MCP_RESOURCE);
     if (hostRejection) return hostRejection;
 
-    if (new URL(request.url).pathname.startsWith("/mcp")) {
+    const pathname = new URL(request.url).pathname;
+    if (pathname.startsWith("/mcp") || pathname === "/register" || pathname === "/token") {
       const originRejection = guardMcpOrigin(request);
       if (originRejection) return originRejection;
     }
