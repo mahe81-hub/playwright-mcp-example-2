@@ -46,7 +46,7 @@ npm run test:security
 npm run test:bundle
 ```
 
-`npm run test:bundle` uses Wrangler `--dry-run` and does not deploy. A production deployment is a separate, explicitly approved action only; do not deploy until the user has approved it, the compatibility date and generated types are corrected, the KV namespace and both secrets are configured, and the runtime smoke test has passed. Never commit secrets or put real credentials in `.dev.vars` in Git.
+`npm run test:bundle` uses Wrangler `--dry-run` and does not deploy. A production deployment is a separate, explicitly approved action only; do not deploy until the user has approved it, generated Worker types have been regenerated and checked against the current Wrangler configuration, the KV namespace and both secrets are configured, and a runtime smoke test has passed without unexpected cost. Never commit secrets or put real credentials in `.dev.vars` in Git.
 
 ## Connect an MCP client
 
@@ -83,7 +83,7 @@ The original `cloudflare/playwright-mcp` repository was archived on 2026-10-12, 
 ## Dependency compatibility notes
 
 - The published `@cloudflare/playwright-mcp` package declares `agents ^0.0.109`. That version line falls below the fixed versions for known Agents advisories (0.3.7 and 0.3.10), so this project overrides it to the patched `agents 0.35.0`. This is outside the package's declared range and the newer legacy-agent entry imports the optional `@modelcontextprotocol/server` peer, so that peer is installed explicitly. The `McpAgent` API remains available and type-checks, but a deployed runtime smoke test is still required before production.
-- **Blocking runtime configuration:** `wrangler.toml` currently sets `compatibility_date = "2025-03-10"`. Cloudflare's [current Playwright documentation](https://developers.cloudflare.com/browser-run/playwright/) requires `nodejs_compat` and a compatibility date of `2025-09-15` or later for `@cloudflare/playwright` 0.0.11. Do not deploy until the user explicitly approves updating the date and regenerating Worker types; the current date is below the documented minimum.
+- **Runtime compatibility date:** `wrangler.toml` now sets `compatibility_date = "2025-09-15"`, the minimum required by Cloudflare's [current Playwright documentation](https://developers.cloudflare.com/browser-run/playwright/) for `@cloudflare/playwright` 0.0.11. The generated `worker-configuration.d.ts` still needs to be regenerated with the pinned Wrangler version and checked before deployment.
 - The MCP package currently relies on the legacy Workers-compatible `@cloudflare/playwright/fs` export. The Browser Run monorepo notes that newer `@cloudflare/playwright` 1.x releases removed that export, so do not upgrade this dependency independently until the MCP package is adapted and tested.
 - The pinned `@cloudflare/playwright` 0.0.11 source also predates the session-ID validation now present in the Browser Run 1.x main line. The newer package removes the `fs` export required by this MCP fork, so receiving that hardening requires an upstream MCP bundle change; keep monitoring and do not override the pin blindly.
 - Cloudflare's current Playwright documentation says concurrent browser connections require `@cloudflare/playwright` 1.3.0 or later; 0.0.11 uses the legacy single-connection workflow. This may limit simultaneous ChatGPT and Claude connections. The newer package removes the `fs` export required by the current MCP fork, so treat simultaneous use as unverified until upstream updates the MCP bundle or a safe migration is tested.
