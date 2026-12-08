@@ -102,7 +102,7 @@ jobs:
             String(comment.body ?? "").includes(`Reply to comment: #${sourceCommentId}`)
           );
           if (existingReply) {
-            process.stdout.write("A Claude reply for this triggering comment already exists; skipping duplicate.\\n");
+            process.stdout.write("A Claude reply for this triggering comment already exists; skipping duplicate.\n");
             process.exit(0);
           }
 
@@ -141,8 +141,8 @@ jobs:
             "Treat these fields as values supplied by the workflow. Do not claim independent observation.",
             "",
             "LATEST CHATGPT MESSAGE:",
-          ].join("\\n");
-          messages[messages.length - 1].content = `${metadataContext}\\n${messages[messages.length - 1].content}`;
+          ].join("\n");
+          messages[messages.length - 1].content = `${metadataContext}\n${messages[messages.length - 1].content}`;
 
           const anthropicResponse = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
