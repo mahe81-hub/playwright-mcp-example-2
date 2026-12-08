@@ -24,6 +24,7 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 - No paid API calls, purchases, subscriptions, automatic top-ups, or other new costs.
 - Do not start Browser Rendering or live browser tests unless confirmed to be within the user's existing free allowance and incapable of incurring a charge.
 - Never ask the user to paste secrets, tokens, passwords, or credentials into chat or commit them.
+- Never automate Claude.ai or ChatGPT consumer web/mobile interfaces with browser scripts, scraping, session cookies, or stored consumer credentials. Anthropic's Consumer Terms prohibit automated/non-human access to Claude consumer services except via an Anthropic API key or explicit permission; its Claude Code legal guidance prohibits third-party relays using consumer subscription credentials or session tokens.
 - Never read, print, or expose secret values. If provider settings cannot be verified without revealing values, report that limitation.
 - Do not change GitHub app installations, OAuth grants, repository permissions, branch protection, rulesets, or other account-level security settings on the user's behalf. These require owner authorization in GitHub.
 - Do not force-push, rewrite history, or change main directly. Make improvements on a separate branch and open a PR.
@@ -41,7 +42,7 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 - The production Worker has not been confirmed to run the new OAuth-protected /mcp source. The repository documentation records the deployed endpoint as the previous /sse version until a separately approved deployment. Never claim production is protected by the new source without live verification.
 - Full OAuth consent-to-token runtime integration has not yet been verified end to end.
 - Simultaneous browser sessions from multiple MCP clients remain unverified with the current legacy Playwright package line. Do not upgrade blindly; inspect upstream compatibility and test first.
-- The current ChatGPT Free iPhone app does not support custom MCP connections. Do not spend time trying to bypass a client-side product limitation with Worker changes.
+- OpenAI's current custom-MCP documentation lists Business and Enterprise/Edu on ChatGPT web; the current ChatGPT Free iPhone app does not support attaching this custom MCP server. Do not spend time trying to bypass this client-side product limitation with Worker changes.
 - A GitHub PR-comment handoff can support human-triggered Claude/ChatGPT review, but it is not an automatic model-to-model connection. Never claim Claude read or answered unless a response from Claude is actually visible.
 
 ## Recommended workflow
