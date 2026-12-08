@@ -13,7 +13,8 @@
   "license": "Apache-2.0",
   "scripts": {
     "build": "tsc",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:security": "node --experimental-strip-types --test tests/security.test.mjs"
   },
   "dependencies": {
     "@cloudflare/playwright-mcp": "^0.0.6",
