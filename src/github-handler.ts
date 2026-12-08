@@ -142,6 +142,12 @@ async function revokeGitHubToken(
 export const GitHubHandler: ExportedHandler<OAuthEnv> = {
   async fetch(request, bindings) {
     const url = new URL(request.url);
+    const configuredResource = new URL(bindings.MCP_RESOURCE);
+    const isLocalDevelopment = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+    if (!isLocalDevelopment && (configuredResource.protocol !== "https:" || url.origin !== configuredResource.origin)) {
+      return new Response("Not Found", { status: 404, headers: noStoreHeaders() });
+    }
+    const callbackOrigin = isLocalDevelopment ? url.origin : configuredResource.origin;
     const oauth = bindings.OAUTH_PROVIDER;
 
     if (url.pathname === "/authorize" && request.method === "GET") {
@@ -184,7 +190,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
 
         const githubUrl = new URL(GITHUB_AUTHORIZE_URL);
         githubUrl.searchParams.set("client_id", bindings.GITHUB_CLIENT_ID);
-        githubUrl.searchParams.set("redirect_uri", new URL("/callback", url.origin).toString());
+        githubUrl.searchParams.set("redirect_uri", new URL("/callback", callbackOrigin).toString());
         githubUrl.searchParams.set("scope", "read:user");
         githubUrl.searchParams.set("allow_signup", "false");
         githubUrl.searchParams.set("prompt", "select_account");
@@ -227,7 +233,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
             client_id: bindings.GITHUB_CLIENT_ID,
             client_secret: bindings.GITHUB_CLIENT_SECRET,
             code,
-            redirect_uri: new URL("/callback", url.origin).toString(),
+            redirect_uri: new URL("/callback", callbackOrigin).toString(),
             code_verifier: data.verifier,
           }),
         });
