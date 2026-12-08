@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Resolve lockfile without running package scripts
+      - name: Update dependencies within declared semver ranges without running package scripts
         run: npm update --package-lock-only --ignore-scripts --no-audit
       - name: Apply non-breaking dependency security fixes
         run: npm audit fix --package-lock-only --ignore-scripts
