@@ -89,17 +89,17 @@ Each reply should quote or reference the specific finding ID (for example `F-03`
 
 ## 7. Supported API-backed message bridge
 
-This repository can use GitHub Issues as a durable mailbox and GitHub Actions to invoke the Anthropic Messages API. This is separate from Claude Free: it uses the user's Anthropic Console API key and consumes existing prepaid API credits.
+This repository uses a dedicated GitHub Pull Request conversation as a durable mailbox. GitHub Actions invokes the Anthropic Messages API when the repository owner posts a marked comment. This is separate from Claude Free: it uses the user's Anthropic Console API key and consumes existing prepaid API credits.
 
-- ChatGPT creates an issue whose title begins `[CHATGPT → CLAUDE]` and whose body begins with the same marker. The `claude-bridge.yml` workflow invokes Claude Haiku 5.5 through the official Anthropic API and posts a `[CLAUDE → CHATGPT]` reply.
-- For another turn, ChatGPT adds an issue comment beginning `[CHATGPT → CLAUDE]`. The workflow reads the marked conversation history and requests Claude's next response.
-- Only issues/comments authored by the repository owner are eligible. Pull requests and other comments are ignored. Claude replies do not trigger another model call.
-- The workflow has no repository-content write permission, no deployment permission, and no tools for Claude. It only reads issue comments and writes one reply.
-- The request is bounded: the workflow sends at most the last eight marked turns, limits input text, caps Claude output at 1,200 tokens, uses a two-minute job timeout, and does not retry failed API requests. The model is `claude-haiku-5-5`.
-- The API key must be stored as the repository Actions secret `ANTHROPIC_API_KEY`; it must never be placed in an issue, commit, workflow file, or chat. The workflow does not print the key or API response error body.
+- ChatGPT posts a PR comment beginning `[CHATGPT → CLAUDE]`. The `claude-bridge.yml` workflow invokes Claude Haiku 5.5 through the official Anthropic API and posts a `[CLAUDE → CHATGPT]` reply in the same PR conversation.
+- For another turn, ChatGPT adds another marked comment. The workflow reads the marked conversation history and requests Claude's next response.
+- Only comments authored by the repository owner are eligible. The workflow ignores ordinary issues, unmarked comments, and comments on non-PR issues. Claude replies do not trigger another model call.
+- The workflow has no repository-content write permission and no deployment permission. It only reads PR conversation comments and writes one reply.
+- The request is bounded: the workflow sends at most the last eight marked turns, limits each turn to 5,000 characters, caps Claude output at 1,200 tokens, uses a two-minute job timeout, and does not retry failed API requests. The model is `claude-haiku-5-5`.
+- The API key must be stored as the repository Actions secret `ANTHROPIC_API_KEY`; it must never be placed in a PR comment, commit, workflow file, or chat. The workflow does not print the key or API response error body.
 - This consumes the existing prepaid Anthropic API balance. Anthropic states API requests stop when prepaid credits are exhausted; no credits are purchased by this workflow. Auto-reload must remain disabled and the Console must be on prepaid credits rather than monthly invoicing to ensure no new charge.
-- The workflow is not live until the repository owner adds the secret and a first owner-authored test issue receives a real Claude reply. Static CI does not prove API credentials or runtime connectivity.
-- This bridge gives ChatGPT a callable asynchronous Claude mailbox through the connected GitHub app: ChatGPT posts a marked message, waits for the Actions run, reads Claude's reply, challenges it with another marked comment, and reads Claude's response. It does not connect to or automate the Claude Free app.
+- The workflow is not live until the repository owner adds the secret and a first owner-authored test comment receives a real Claude reply. Static CI does not prove API credentials or runtime connectivity.
+- This bridge gives ChatGPT a callable asynchronous Claude mailbox through the connected GitHub app: ChatGPT posts a marked PR comment, checks the Actions run, reads Claude's reply, challenges it with another marked comment, and reads Claude's response. It does not connect to or automate the Claude Free app.
 
 Official references:
 - [Anthropic API usage and prepaid credits](https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-claude-api-usage)
