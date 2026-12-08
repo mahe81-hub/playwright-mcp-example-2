@@ -1,6 +1,6 @@
 # ChatGPT ↔ Claude Collaboration Protocol
 
-This document defines a low-cost, evidence-led workflow for two independent assistants to improve the same result. GitHub is the shared record, not a live model-to-model transport.
+This document defines a low-cost, evidence-led workflow for two independent assistants to improve the same result. GitHub is the shared mailbox and durable record; the API bridge is request-driven, not a persistent peer-to-peer connection.
 
 ## 1. Operating principles
 
@@ -98,7 +98,7 @@ This repository uses a dedicated GitHub Pull Request conversation as a durable m
 - The request is bounded: the workflow sends at most the last eight marked turns, limits each turn to 5,000 characters, caps Claude output at 1,200 tokens, uses a two-minute job timeout, and does not retry failed API requests. The model is `claude-haiku-5-5`.
 - The API key must be stored as the repository Actions secret `ANTHROPIC_API_KEY`; it must never be placed in a PR comment, commit, workflow file, or chat. The workflow does not print the key or API response error body.
 - This consumes the existing prepaid Anthropic API balance. Anthropic states API requests stop when prepaid credits are exhausted; no credits are purchased by this workflow. Auto-reload must remain disabled and the Console must be on prepaid credits rather than monthly invoicing to ensure no new charge.
-- GitHub only triggers `issue_comment` workflows when the workflow file is present on the default branch. Therefore this PR must be explicitly merged before the mailbox can run. The workflow is not live until the repository owner adds the secret and a first owner-authored test comment receives a real Claude reply. Static CI does not prove API credentials or runtime connectivity.
+- GitHub only triggers `issue_comment` workflows when the workflow file is present on the default branch. The bridge workflow is now merged into `main` and is eligible to run, but it still requires the repository secret `ANTHROPIC_API_KEY`. Runtime invocation and response remain unverified until the secret is configured and a first owner-authored test comment receives a real Claude reply. Static CI does not prove API credentials or runtime connectivity.
 - This bridge gives ChatGPT a callable asynchronous Claude mailbox through the connected GitHub app: ChatGPT posts a marked PR comment, checks the Actions run, reads Claude's reply, challenges it with another marked comment, and reads Claude's response. It does not connect to or automate the Claude Free app.
 
 Official references:
