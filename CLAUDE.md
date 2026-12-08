@@ -24,6 +24,7 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 - No paid API calls, purchases, subscriptions, automatic top-ups, or other new costs.
 - Do not start Browser Rendering or live browser tests unless confirmed to be within the user's existing free allowance and incapable of incurring a charge.
 - Never ask the user to paste secrets, tokens, passwords, or credentials into chat or commit them.
+- Never automate Claude.ai or ChatGPT consumer web/mobile interfaces with browser scripts, scraping, session cookies, or stored consumer credentials. Anthropic's Consumer Terms prohibit automated/non-human access to Claude consumer services except via an Anthropic API key or explicit permission; its Claude Code legal guidance prohibits third-party relays using consumer subscription credentials or session tokens.
 - Never read, print, or expose secret values. If provider settings cannot be verified without revealing values, report that limitation.
 - Do not change GitHub app installations, OAuth grants, repository permissions, branch protection, rulesets, or other account-level security settings on the user's behalf. These require owner authorization in GitHub.
 - Do not force-push, rewrite history, or change main directly. Make improvements on a separate branch and open a PR.
