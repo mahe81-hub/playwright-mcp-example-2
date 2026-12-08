@@ -40,5 +40,7 @@ jobs:
         run: npm audit
       - name: Type-check Worker
         run: npm run build
+      - name: Bundle Worker without deployment
+        run: npm run test:bundle
       - name: Test MCP request guard
         run: npm run test:security
