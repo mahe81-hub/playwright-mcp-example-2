@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import { createMcpAgent } from "@cloudflare/playwright-mcp";
-import { GitHubHandler } from "./github-handler";
+import { GitHubHandler, type OAuthEnv } from "./github-handler";
 
 // Keep the existing Cloudflare Playwright MCP agent and protect its HTTP endpoint
 // with OAuth 2.1. The OAuth provider handles discovery, registration, token
@@ -17,7 +17,11 @@ export default new OAuthProvider<Env>({
   apiRoute: "/mcp",
   authorizeEndpoint: "/authorize",
   clientRegistrationEndpoint: "/register",
-  defaultHandler: GitHubHandler as any,
+  defaultHandler: {
+    fetch(request, bindings, ctx) {
+      return GitHubHandler.fetch!(request, bindings as OAuthEnv, ctx);
+    },
+  },
   tokenEndpoint: "/token",
   resourceMetadata: { resource: env.MCP_RESOURCE },
 });
