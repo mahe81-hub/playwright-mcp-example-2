@@ -20,6 +20,8 @@ const oauthProvider = new OAuthProvider<Env>({
   apiRoute: "/mcp",
   authorizeEndpoint: "/authorize",
   clientRegistrationEndpoint: "/register",
+  accessTokenTTL: 3_600, // 1 hour
+  refreshTokenTTL: 2_592_000, // 30 days
   // Expire inactive dynamic client registrations after 30 days; active clients renew on use.
   clientRegistrationTTL: 2_592_000,
   defaultHandler: {
