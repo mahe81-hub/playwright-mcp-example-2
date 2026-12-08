@@ -13,12 +13,12 @@ This Worker exposes Cloudflare Playwright browser tools through a remote MCP end
 - Every new MCP client authorization displays a consent screen.
 - OAuth state is stored in Cloudflare KV, expires after ten minutes, and is bound to the browser session to protect against CSRF.
 - The Worker issues its own MCP access token; the GitHub identity token is never passed to the MCP client or stored in the MCP token.
-- The old unauthenticated `/sse` endpoint is not exposed by this Worker.
+- The new code exposes only `/mcp`. The currently deployed Worker is still the previous version and continues to expose the old `/sse` endpoint until a separately approved deployment; production is not protected by this new OAuth code yet.
 
 ## One-time Cloudflare setup
 
-1. In the Cloudflare dashboard, open **Workers & Pages → KV** and create a namespace named `OAUTH_KV`.
-2. Copy the namespace ID into `wrangler.toml`, replacing `REPLACE_WITH_OAUTH_KV_NAMESPACE_ID`.
+1. The `OAUTH_KV` namespace has already been created and its ID is bound in `wrangler.toml`; do not create a duplicate namespace.
+2. Only if that namespace is deliberately replaced, update its ID in `wrangler.toml`.
 3. Open **Workers & Pages → playwright-mcp-example → Settings → Variables and Secrets**.
 4. Add these two values as **Secrets** (not plain-text variables):
    - `GITHUB_CLIENT_ID`
