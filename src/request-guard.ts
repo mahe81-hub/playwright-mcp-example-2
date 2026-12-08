@@ -17,45 +17,50 @@ function rejected(status: 403 | 404): Response {
   });
 }
 
+function isLocalDevelopment(requestUrl: URL): boolean {
+  return requestUrl.protocol === "http:" && LOOPBACK_HOSTNAMES.has(requestUrl.hostname);
+}
+
+/** Pin every OAuth and MCP endpoint to the canonical resource host. */
+export function guardCanonicalHost(request: Request, resource: string): Response | null {
+  const requestUrl = new URL(request.url);
+  const resourceUrl = new URL(resource);
+  if (!isLocalDevelopment(requestUrl) &&
+      (resourceUrl.protocol !== "https:" || requestUrl.origin !== resourceUrl.origin)) {
+    return rejected(404);
+  }
+  return null;
+}
+
+/** Reject browser Origins outside the explicitly trusted MCP clients. */
+export function guardMcpOrigin(request: Request): Response | null {
+  const requestUrl = new URL(request.url);
+  const localDevelopment = isLocalDevelopment(requestUrl);
+  const originHeader = request.headers.get("Origin");
+  if (originHeader === null) return null;
+
+  let originUrl: URL;
+  try {
+    originUrl = new URL(originHeader);
+  } catch {
+    return rejected(403);
+  }
+
+  const trustedBrowserOrigin =
+    ALLOWED_BROWSER_ORIGINS.has(originUrl.origin) && originUrl.origin === originHeader;
+  const trustedLocalOrigin =
+    localDevelopment &&
+    originUrl.protocol === "http:" &&
+    LOOPBACK_HOSTNAMES.has(originUrl.hostname) &&
+    originUrl.origin === originHeader;
+
+  return trustedBrowserOrigin || trustedLocalOrigin ? null : rejected(403);
+}
+
 /**
- * Defense in depth for the legacy Playwright MCP transport:
- * pin the Host to the configured resource and allow only known browser Origins.
+ * Combined guard for tests and callers that only need to protect the MCP route.
  * Native MCP clients that omit Origin remain supported.
  */
 export function guardMcpRequest(request: Request, resource: string): Response | null {
-  const requestUrl = new URL(request.url);
-  const resourceUrl = new URL(resource);
-  const isLocalDevelopment =
-    requestUrl.protocol === "http:" && LOOPBACK_HOSTNAMES.has(requestUrl.hostname);
-
-  if (
-    !isLocalDevelopment &&
-    (resourceUrl.protocol !== "https:" || requestUrl.origin !== resourceUrl.origin)
-  ) {
-    return rejected(404);
-  }
-
-  const originHeader = request.headers.get("Origin");
-  if (originHeader !== null) {
-    let originUrl: URL;
-    try {
-      originUrl = new URL(originHeader);
-    } catch {
-      return rejected(403);
-    }
-
-    const trustedBrowserOrigin =
-      ALLOWED_BROWSER_ORIGINS.has(originUrl.origin) && originUrl.origin === originHeader;
-    const trustedLocalOrigin =
-      isLocalDevelopment &&
-      originUrl.protocol === "http:" &&
-      LOOPBACK_HOSTNAMES.has(originUrl.hostname) &&
-      originUrl.origin === originHeader;
-
-    if (!trustedBrowserOrigin && !trustedLocalOrigin) {
-      return rejected(403);
-    }
-  }
-
-  return null;
+  return guardCanonicalHost(request, resource) ?? guardMcpOrigin(request);
 }
