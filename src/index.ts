@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import { createMcpAgent } from "@cloudflare/playwright-mcp";
 import { GitHubHandler, type OAuthEnv } from "./github-handler";
-import { guardMcpRequest } from "./request-guard";
+import { guardCanonicalHost, guardMcpOrigin } from "./request-guard";
 
 // Keep the existing Cloudflare Playwright MCP agent and protect its HTTP endpoint
 // with OAuth 2.1. The OAuth provider handles discovery, registration, token
@@ -33,9 +33,12 @@ const worker: ExportedHandler<Env> = {
   fetch(request, bindings, ctx) {
     // Guard the complete /mcp prefix, including unauthenticated CORS preflights,
     // before OAuthProvider or the legacy MCP transport processes the request.
+    const hostRejection = guardCanonicalHost(request, bindings.MCP_RESOURCE);
+    if (hostRejection) return hostRejection;
+
     if (new URL(request.url).pathname.startsWith("/mcp")) {
-      const rejection = guardMcpRequest(request, bindings.MCP_RESOURCE);
-      if (rejection) return rejection;
+      const originRejection = guardMcpOrigin(request);
+      if (originRejection) return originRejection;
     }
     return oauthProvider.fetch(request, bindings, ctx);
   },
