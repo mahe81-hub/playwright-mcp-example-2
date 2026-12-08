@@ -42,7 +42,7 @@ jobs:
           import { readFile } from "node:fs/promises";
 
           const fail = (message) => {
-            process.stderr.write(message + "\\n");
+            process.stderr.write(message + "\n");
             process.exit(1);
           };
 
@@ -93,7 +93,7 @@ jobs:
           const messages = [];
           for (const turn of bounded) {
             const previous = messages.at(-1);
-            if (previous?.role === turn.role) previous.content += "\\n\\n" + turn.content;
+            if (previous?.role === turn.role) previous.content += "\n\n" + turn.content;
             else messages.push({ ...turn });
           }
           if (!messages.length || messages.at(-1).role !== "user") {
@@ -130,7 +130,7 @@ jobs:
           const answer = (result.content ?? [])
             .filter((block) => block.type === "text")
             .map((block) => block.text)
-            .join("\\n\\n")
+            .join("\n\n")
             .trim();
           if (!answer) fail("Claude returned no text content.");
 
@@ -142,7 +142,7 @@ jobs:
             "",
             "---",
             `Model: ${result.model ?? "claude-haiku-5-5"} | Input tokens: ${usage.input_tokens ?? "?"} | Output tokens: ${usage.output_tokens ?? "?"}`,
-          ].join("\\n");
+          ].join("\n");
 
           const postResponse = await fetch(`${apiBase}/issues/${issue.number}/comments`, {
             method: "POST",
@@ -151,5 +151,5 @@ jobs:
             signal: AbortSignal.timeout(15000),
           });
           if (!postResponse.ok) fail(`GitHub reply post failed (HTTP ${postResponse.status}).`);
-          process.stdout.write("Claude reply posted successfully.\\n");
+          process.stdout.write("Claude reply posted successfully.\n");
           NODE
