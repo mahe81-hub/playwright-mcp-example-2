@@ -1,0 +1,50 @@
+name: Claude collaboration reply
+
+on:
+  issue_comment:
+    types: [created]
+
+# This workflow is deliberately limited to top-level comments on PRs.
+# It only responds to the repository owner and only when explicitly tagged.
+# Claude runs in read-only plan mode; this is a review/reply bridge, not an auto-merge bot.
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  actions: read
+  id-token: write
+
+concurrency:
+  group: claude-collaboration-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  claude-review:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == 'mahe81-hub' &&
+      contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check that the subscription credential is configured
+        shell: bash
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::Missing CLAUDE_CODE_OAUTH_TOKEN. Configure a Claude Code subscription token from an eligible Claude Pro or Max plan; do not use an API key or enable API billing for this workflow."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Ask Claude to review and reply
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: |
+            --permission-mode plan
+            --max-turns 5
