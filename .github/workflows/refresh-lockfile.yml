@@ -36,8 +36,8 @@ jobs:
         run: npm audit fix --package-lock-only --ignore-scripts
       - name: Install locked dependencies
         run: npm ci
-      - name: Block high and critical vulnerabilities
-        run: npm audit --audit-level=high
+      - name: Block all known dependency vulnerabilities
+        run: npm audit
       - name: Type-check Worker
         run: npm run build
       - name: Commit updated lockfile
