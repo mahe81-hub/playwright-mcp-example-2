@@ -14,7 +14,8 @@
   "scripts": {
     "build": "tsc",
     "deploy": "wrangler deploy",
-    "test:security": "node --experimental-strip-types --test tests/security.test.mjs"
+    "test:security": "node --experimental-strip-types --test tests/security.test.mjs",
+    "test:bundle": "wrangler deploy --dry-run"
   },
   "dependencies": {
     "@cloudflare/playwright-mcp": "^0.0.6",
