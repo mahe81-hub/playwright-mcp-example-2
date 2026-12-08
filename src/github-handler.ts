@@ -191,10 +191,11 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
 
     if (url.pathname === "/callback" && request.method === "GET") {
       try {
-        const { request: authRequest, data } = await oauth.finishUpstream<{ verifier: string }>(request);
+        const { request: authRequest, data, headers: callbackHeaders } = await oauth.finishUpstream<{ verifier: string }>(request);
         const upstreamError = url.searchParams.get("error");
         if (upstreamError) {
-          return Response.redirect(authorizationErrorRedirect(authRequest, "access_denied"), 302);
+          callbackHeaders.set("Location", authorizationErrorRedirect(authRequest, "access_denied"));
+          return new Response(null, { status: 302, headers: callbackHeaders });
         }
 
         const code = url.searchParams.get("code");
@@ -223,7 +224,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
         if (!tokenResponse.ok) {
           return new Response("GitHub-Anmeldung fehlgeschlagen. Bitte erneut versuchen.", {
             status: 502,
-            headers: { "Cache-Control": "no-store" },
+            headers: callbackHeaders,
           });
         }
 
@@ -231,7 +232,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
         if (!tokenData.access_token) {
           return new Response("GitHub hat kein Zugriffstoken ausgegeben.", {
             status: 502,
-            headers: { "Cache-Control": "no-store" },
+            headers: callbackHeaders,
           });
         }
 
@@ -258,7 +259,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
         if (!login || login.toLowerCase() !== ALLOWED_GITHUB_LOGIN) {
           return new Response("Zugriff verweigert. Nur das freigegebene GitHub-Konto ist zugelassen.", {
             status: 403,
-            headers: { "Cache-Control": "no-store" },
+            headers: callbackHeaders,
           });
         }
 
@@ -270,7 +271,8 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
           userId: login,
         });
 
-        return Response.redirect(redirectTo, 302);
+        callbackHeaders.set("Location", redirectTo);
+        return new Response(null, { status: 302, headers: callbackHeaders });
       } catch (error) {
         return authorizationError(error);
       }
