@@ -212,14 +212,16 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
 
     if (url.pathname === "/callback" && request.method === "GET") {
       try {
-        const { request: authRequest, data, headers: callbackHeaders } = await oauth.finishUpstream<{ verifier: string }>(request);
-        noStoreHeaders(callbackHeaders);
+        // Reject duplicate/missing OAuth parameters before the provider parses
+        // or consumes the browser-bound upstream state transaction.
         if (hasAmbiguousCallbackParams(url)) {
           return new Response("Ungültige GitHub-Rückmeldung. Bitte Anmeldung erneut starten.", {
             status: 400,
-            headers: callbackHeaders,
+            headers: noStoreHeaders(),
           });
         }
+        const { request: authRequest, data, headers: callbackHeaders } = await oauth.finishUpstream<{ verifier: string }>(request);
+        noStoreHeaders(callbackHeaders);
         const upstreamError = url.searchParams.get("error");
         if (upstreamError) {
           callbackHeaders.set("Location", authorizationErrorRedirect(authRequest, "access_denied"));
