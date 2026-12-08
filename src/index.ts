@@ -35,7 +35,7 @@ const protectedMcpHandler: ExportedHandler<Env> = {
 
     // Browser MCP clients are explicitly allowlisted. Native clients without Origin remain supported.
     const originHeader = request.headers.get("Origin");
-    if (originHeader) {
+    if (originHeader !== null) {
       let originUrl: URL;
       try {
         originUrl = new URL(originHeader);
