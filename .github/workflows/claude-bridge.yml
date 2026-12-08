@@ -96,6 +96,7 @@ jobs:
             if (previous?.role === turn.role) previous.content += "\n\n" + turn.content;
             else messages.push({ ...turn });
           }
+          while (messages.length && messages[0].role !== "user") messages.shift();
           if (!messages.length || messages.at(-1).role !== "user") {
             fail("No new owner-authored ChatGPT message was found.");
           }
