@@ -202,7 +202,7 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
         if (!code) {
           return new Response("GitHub hat keinen Autorisierungscode zurückgegeben.", {
             status: 400,
-            headers: { "Cache-Control": "no-store" },
+            headers: callbackHeaders,
           });
         }
 
