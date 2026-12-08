@@ -4,9 +4,9 @@
   "description": "OAuth-protected Cloudflare Playwright MCP server",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cloudflare/playwright-mcp.git"
+    "url": "git+https://github.com/mahe81-hub/playwright-mcp-example-2.git"
   },
-  "homepage": "https://github.com/cloudflare/playwright-mcp",
+  "homepage": "https://github.com/mahe81-hub/playwright-mcp-example-2",
   "engines": {
     "node": ">=18"
   },
