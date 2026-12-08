@@ -1,8 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { guardCanonicalHost, guardMcpRequest } from "../src/request-guard.ts";
+import { guardCanonicalHost, guardMcpRequest, requiresTrustedOrigin } from "../src/request-guard.ts";
 
 const RESOURCE = "https://playwright-mcp-example.66trust66.workers.dev/mcp";
+
+test("requires trusted Origins only on MCP, registration, and token routes", () => {
+  for (const path of ["/mcp", "/mcp/session", "/register", "/token"]) {
+    assert.equal(requiresTrustedOrigin(path), true, path);
+  }
+  for (const path of ["/authorize", "/callback", "/.well-known/oauth-authorization-server"]) {
+    assert.equal(requiresTrustedOrigin(path), false, path);
+  }
+});
 
 test("pins OAuth routes such as /authorize to the canonical Host", () => {
   const request = new Request("https://attacker.example/authorize", { method: "GET" });
