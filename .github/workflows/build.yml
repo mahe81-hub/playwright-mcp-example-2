@@ -38,6 +38,8 @@ jobs:
           node -e 'const a=require("./npm-audit.json"); const v=a.vulnerabilities||{}; console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, packages:Object.entries(v).map(([name,x])=>({name,severity:x.severity,isDirect:x.isDirect,range:x.range,fixAvailable:x.fixAvailable,via:x.via.map(y=>typeof y==="string"?y:{name:y.name,title:y.title,url:y.url,range:y.range})}))},null,2))'
       - name: Block all known dependency vulnerabilities
         run: npm audit
+      - name: Verify generated Worker types match Wrangler configuration
+        run: npm run types:check
       - name: Type-check Worker
         run: npm run build
       - name: Bundle Worker without deployment
