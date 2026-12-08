@@ -36,11 +36,12 @@ This Worker exposes Cloudflare Playwright browser tools through a remote MCP end
 
 ## Build and deploy
 
-After the KV namespace ID and both GitHub OAuth secrets are configured, run the full non-deploying checks:
+After the KV namespace ID and both GitHub OAuth secrets are configured, run the full non-deploying checks. Worker types are generated with `npx wrangler types`; CI checks their configuration hash with `npm run types:check`:
 
 ```bash
 npm ci
 npm audit
+npm run types:check
 npm run build
 npm run test:security
 npm run test:bundle
