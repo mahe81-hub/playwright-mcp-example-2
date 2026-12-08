@@ -7,6 +7,9 @@ import {
 
 export type OAuthEnv = Env & {
   OAUTH_PROVIDER: OAuthHelpers;
+  // Wrangler intentionally omits secret bindings from generated Env declarations.
+  GITHUB_CLIENT_ID: string;
+  GITHUB_CLIENT_SECRET: string;
 };
 
 const ALLOWED_GITHUB_LOGIN = "mahe81-hub";
