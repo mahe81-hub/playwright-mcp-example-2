@@ -1,7 +1,7 @@
 {
   "name": "playwright-mcp-example",
   "version": "0.0.1-next",
-  "description": "Cloudflare Playwright Tools for MCP - Template",
+  "description": "OAuth-protected Cloudflare Playwright MCP server",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/cloudflare/playwright-mcp.git"
@@ -16,7 +16,10 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@cloudflare/playwright-mcp": "^0.0.3"
+    "@cloudflare/playwright-mcp": "^0.0.3",
+    "@cloudflare/workers-oauth-provider": "^1.2.4",
+    "hono": "^4.12.27",
+    "octokit": "^5.0.5"
   },
   "devDependencies": {
     "@types/node": "^22.14.1",
