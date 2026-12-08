@@ -58,14 +58,15 @@ jobs:
           const apiBase = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}`;
 
           const commentsResponse = await fetch(
-            `${apiBase}/issues/${issue.number}/comments?per_page=100`,
+            `${apiBase}/issues/${issue.number}/comments?per_page=100&sort=created&direction=desc`,
             { headers, signal: AbortSignal.timeout(15000) },
           );
           if (!commentsResponse.ok) fail(`GitHub comments read failed (HTTP ${commentsResponse.status}).`);
           const comments = await commentsResponse.json();
 
+          // GitHub returns newest comments first; reverse to rebuild the conversation chronologically.
           const turns = [];
-          for (const comment of comments) {
+          for (const comment of comments.reverse()) {
             const body = String(comment.body ?? "");
             if (comment.user?.login === "github-actions[bot]" && body.startsWith(markerClaude)) {
               turns.push({ role: "assistant", content: body.slice(markerClaude.length).trim() });
