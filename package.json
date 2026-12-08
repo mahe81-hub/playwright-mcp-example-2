@@ -7,14 +7,16 @@
     "url": "git+https://github.com/cloudflare/playwright-mcp.git"
   },
   "homepage": "https://github.com/cloudflare/playwright-mcp",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "license": "Apache-2.0",
   "scripts": {
     "build": "tsc",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@cloudflare/playwright-mcp": "^0.0.3",
+    "@cloudflare/playwright-mcp": "^0.0.6",
     "@cloudflare/workers-oauth-provider": "^1.2.4"
   },
   "devDependencies": {
