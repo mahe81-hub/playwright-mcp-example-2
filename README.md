@@ -13,6 +13,7 @@ This Worker exposes Cloudflare Playwright browser tools through a remote MCP end
 - MCP clients connect to `/mcp` using the OAuth authorization flow.
 - GitHub is used only to authenticate the account owner. The OAuth callback accepts only the GitHub account `mahe81-hub`.
 - Every new MCP client authorization displays a consent screen.
+- Dynamic OAuth client registrations expire after 30 days of inactivity and are renewed when active clients successfully use the token endpoint.
 - OAuth state is stored in Cloudflare KV, expires after ten minutes, and is bound to the browser session to protect against CSRF.
 - The Worker issues its own MCP access token; the GitHub identity token is never passed to the MCP client or stored in the MCP token.
 - The new code exposes only `/mcp`. The currently deployed Worker is still the previous version and continues to expose the old `/sse` endpoint until a separately approved deployment; production is not protected by this new OAuth code yet.
