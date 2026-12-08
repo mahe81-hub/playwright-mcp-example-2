@@ -41,6 +41,8 @@ jobs:
       - name: Type-check Worker
         run: npm run build
       - name: Bundle Worker without deployment
+        env:
+          WRANGLER_SEND_METRICS: "false"
         run: npm run test:bundle
       - name: Test MCP request guard
         run: npm run test:security
