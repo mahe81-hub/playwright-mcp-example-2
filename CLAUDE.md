@@ -43,7 +43,7 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 - Full OAuth consent-to-token runtime integration has not yet been verified end to end.
 - Simultaneous browser sessions from multiple MCP clients remain unverified with the current legacy Playwright package line. Do not upgrade blindly; inspect upstream compatibility and test first.
 - OpenAI's current custom-MCP documentation lists Business and Enterprise/Edu on ChatGPT web; the current ChatGPT Free iPhone app does not support attaching this custom MCP server. Do not spend time trying to bypass this client-side product limitation with Worker changes.
-- A GitHub PR-comment handoff can support human-triggered Claude/ChatGPT review, but it is not an automatic model-to-model connection. Never claim Claude read or answered unless a response from Claude is actually visible.
+- The `.github/workflows/claude-bridge.yml` workflow provides a bounded GitHub Issues mailbox that invokes the Anthropic Messages API with the repository secret `ANTHROPIC_API_KEY`. It uses prepaid Console API credits, not Claude Free. The workflow is not live until the owner adds the secret and a real Claude reply is observed. Never claim Claude read or answered unless the reply is visible.
 
 ## Recommended workflow
 1. Inspect current main, open PRs, workflow runs, source, tests, lockfiles, and relevant official documentation before proposing changes.
