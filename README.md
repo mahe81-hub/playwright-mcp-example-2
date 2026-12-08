@@ -49,6 +49,10 @@ npm run test:bundle
 
 `npm run test:bundle` uses Wrangler `--dry-run` and does not deploy. A production deployment is a separate, explicitly approved action only; do not deploy until the user has approved it, generated Worker types have been regenerated and checked against the current Wrangler configuration, the KV namespace and both secrets are configured, and a runtime smoke test has passed without unexpected cost. Never commit secrets or put real credentials in `.dev.vars` in Git.
 
+## ChatGPT client availability
+
+ChatGPT custom MCP connections are currently available on Business and Enterprise/Edu workspaces on the web. Pro supports custom MCP connections with read/fetch permissions only, and custom MCP connections are not supported in the ChatGPT mobile app. A Free account on iPhone therefore cannot connect this custom MCP server directly; this is a ChatGPT product limitation, not a Worker-code failure. See the [official OpenAI requirements](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+
 ## Connect an MCP client
 
 Use this protected endpoint:
