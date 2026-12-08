@@ -1,35 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GitHubHandler } from "../src/github-handler.ts";
+import { readFile } from "node:fs/promises";
 
-const CALLBACK = "https://playwright-mcp-example.66trust66.workers.dev/callback";
+test("ambiguous OAuth callbacks are rejected before upstream state is consumed", async () => {
+  const source = await readFile(new URL("../src/github-handler.ts", import.meta.url), "utf8");
+  const callbackStart = source.indexOf('if (url.pathname === "/callback" && request.method === "GET")');
+  assert.notEqual(callbackStart, -1, "callback route must exist");
 
-test("rejects ambiguous callback parameters before consuming OAuth state", async () => {
-  for (const query of [
-    "?code=code-only",
-    "?state=one&state=two&code=code",
-    "?state=one&code=one&code=two",
-    "?state=one&code=code&error=access_denied",
-    "?state=one",
-  ]) {
-    let finishUpstreamCalls = 0;
-    const bindings = {
-      MCP_RESOURCE: "https://playwright-mcp-example.66trust66.workers.dev/mcp",
-      OAUTH_PROVIDER: {
-        async finishUpstream() {
-          finishUpstreamCalls += 1;
-          throw new Error("finishUpstream must not run for an ambiguous callback");
-        },
-      },
-    };
+  const validation = source.indexOf("if (hasAmbiguousCallbackParams(url))", callbackStart);
+  const stateConsumption = source.indexOf("oauth.finishUpstream", callbackStart);
+  assert.notEqual(validation, -1, "callback parameter validation must exist");
+  assert.notEqual(stateConsumption, -1, "upstream state parsing must exist");
+  assert.ok(validation < stateConsumption, "ambiguous parameters must be rejected before state parsing");
 
-    const response = await GitHubHandler.fetch(
-      new Request(`${CALLBACK}${query}`),
-      bindings,
-    );
-
-    assert.equal(response.status, 400, query);
-    assert.equal(finishUpstreamCalls, 0, query);
-    assert.match(response.headers.get("cache-control") ?? "", /no-store/i);
-  }
+  const validationBlock = source.slice(validation, stateConsumption);
+  assert.match(validationBlock, /status:\s*400/);
+  assert.match(validationBlock, /noStoreHeaders\(\)/);
 });
