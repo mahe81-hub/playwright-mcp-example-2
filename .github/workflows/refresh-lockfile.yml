@@ -37,6 +37,10 @@ jobs:
         run: npm audit fix --package-lock-only --ignore-scripts
       - name: Install locked dependencies
         run: npm ci
+      - name: Regenerate Worker types from Wrangler configuration
+        run: npx wrangler types worker-configuration.d.ts
+      - name: Verify generated Worker types
+        run: npm run types:check
       - name: Block all known dependency vulnerabilities
         run: npm audit
       - name: Type-check Worker
@@ -51,14 +55,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "Lockfile already current."
+          if git diff --quiet -- package-lock.json worker-configuration.d.ts; then
+            echo "Lockfile and generated Worker types are already current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "chore: refresh npm lockfile [lockfile refresh]"
+          git add package-lock.json worker-configuration.d.ts
+          git commit -m "chore: refresh lockfile and Worker types [lockfile refresh]"
           for attempt in 1 2 3; do
             git fetch origin "${GITHUB_REF_NAME}"
             git rebase "origin/${GITHUB_REF_NAME}"
