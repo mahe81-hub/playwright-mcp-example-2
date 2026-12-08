@@ -103,3 +103,18 @@ The collaboration is working only when all are true:
 - Challenges receive explicit, evidence-backed answers.
 - Accepted changes pass relevant CI; unresolved risks are documented.
 - No unauthorized cost, credential, permission, or production change occurs.
+
+
+## 9. Optional GitHub reply bridge
+
+The repository includes `.github/workflows/claude-collaboration.yml`, based on Anthropic's official Claude Code GitHub Action.
+
+- It responds only to a top-level PR comment created by the repository owner `mahe81-hub` that contains `@claude`.
+- It uses the official action pinned to a full commit SHA and runs Claude in read-only plan mode, with a five-turn limit.
+- It grants read access to repository contents and write access only to PR/issue comments, plus Actions read access.
+- It does not merge, push code, deploy, or modify Cloudflare.
+- It requires the official Claude GitHub App to be installed for this repository and a GitHub Actions secret named `CLAUDE_CODE_OAUTH_TOKEN`.
+- Anthropic documents subscription OAuth-token setup for Claude Pro and Max using `claude setup-token`. If the user's current plan does not include this feature, leave the bridge disabled. Never replace it with an API key, paid API billing, or auto top-up.
+- The first real test should be a harmless review request on a non-draft PR. A successful Actions run and a reply authored by Claude must both be visible before calling the connection operational.
+
+Do not enable Anthropic's separate managed Code Review feature for this project: it is billed separately and is not required for this manually triggered reply bridge.
