@@ -275,7 +275,8 @@ export const GitHubHandler: ExportedHandler<OAuthEnv> = {
           props: { login },
           request: authRequest,
           scope: authRequest.scope,
-          userId: login,
+          // Use GitHub's immutable numeric account ID as the OAuth subject.
+          userId: String(ALLOWED_GITHUB_USER_ID),
         });
 
         callbackHeaders.set("Location", redirectTo);
