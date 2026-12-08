@@ -1,111 +1,95 @@
-## Cloudflare Playwright MCP Example
+# OAuth-protected Cloudflare Playwright MCP
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/playwright-mcp/tree/main/cloudflare/example)
+This Worker exposes Cloudflare Playwright browser tools through a remote MCP endpoint. The MCP endpoint is protected with OAuth 2.1 and GitHub sign-in.
 
-### Overview
+## Security model
 
-This project demonstrates how to use [Playwright with Cloudflare Workers](https://github.com/cloudflare/playwright) as a Model Control Protocol (MCP) server using [Cloudflare Playwright MCP](https://github.com/cloudflare/playwright-mcp).
+- The authorization screen uses the OAuth provider's browser-bound, single-use consent transaction. The user can explicitly allow or deny each client request.
+- GitHub sign-in uses OAuth state bound to the browser and PKCE with S256. Only the configured GitHub account ID and matching login are accepted.
+- The short-lived GitHub access token is used only to verify identity and is revoked immediately; it is never stored in the MCP grant or passed to the MCP client.
+- Browser tools are limited to core interaction, tab management, and waiting. File transfer, browser history, PDF export, and testing helpers are disabled.
+- Every Worker endpoint is pinned to the canonical resource host. The MCP, dynamic-registration, and token routes additionally allowlist browser Origins for ChatGPT (`chatgpt.com`, `chat.openai.com`) and Claude (`claude.ai`). Native clients that omit `Origin` remain supported; unknown browser Origins are rejected.
+- Automated regression tests cover Host mismatches, trusted and untrusted Origins, CORS preflights, and the local-development exception.
+- CI also bundles the Worker with Wrangler's `--dry-run` mode; this does not deploy or change the live Worker.
+- MCP clients connect to `/mcp` using the OAuth authorization flow.
+- GitHub is used only to authenticate the account owner. The OAuth callback accepts only the GitHub account `mahe81-hub`.
+- Every new MCP client authorization displays a consent screen.
+- Access tokens expire after 1 hour; refresh grants have an absolute 30-day lifetime, after which the user must authorize again.
+- Dynamic OAuth client registrations expire after 30 days of inactivity and are renewed when active clients successfully use the token endpoint.
+- Dynamic registration is public by design, but registration alone grants no access: every authorization still requires the GitHub account allowlist and an explicit consent decision showing the app, redirect host, and requested scopes.
+- OAuth state is stored in Cloudflare KV, expires after ten minutes, and is bound to the browser session to protect against CSRF.
+- The Worker issues its own MCP access token; the GitHub identity token is never passed to the MCP client or stored in the MCP token.
+- The new code exposes only `/mcp`. The currently deployed Worker is still the previous version and continues to expose the old `/sse` endpoint until a separately approved deployment; production is not protected by this new OAuth code yet.
 
-It enables AI assistants to control a browser through a set of tools, allowing them to perform web automation tasks like navigation, typing, clicking, and taking screenshots.
+## One-time Cloudflare setup
 
-The server can be used with various AI platforms including Cloudflare AI Playground, Claude Desktop, and GitHub Copilot in VS Code.
+1. The `OAUTH_KV` namespace has already been created and its ID is bound in `wrangler.toml`; do not create a duplicate namespace.
+2. Only if that namespace is deliberately replaced, update its ID in `wrangler.toml`.
+3. Open **Workers & Pages → playwright-mcp-example → Settings → Variables and Secrets**.
+4. Add these two values as **Secrets** (not plain-text variables):
+   - `GITHUB_CLIENT_ID`
+   - `GITHUB_CLIENT_SECRET`
+5. In GitHub, open [Developer settings → OAuth Apps](https://github.com/settings/developers), create an OAuth App, and set:
+   - Homepage URL: `https://playwright-mcp-example.66trust66.workers.dev`
+   - Authorization callback URL: `https://playwright-mcp-example.66trust66.workers.dev/callback`
+6. Copy the GitHub OAuth App's Client ID and Client Secret into the matching Cloudflare Worker Secrets.
 
-### Deploy
+## Build and deploy
 
-Follow these steps to set up and deploy the project:
+After the KV namespace ID and both GitHub OAuth secrets are configured, run the full non-deploying checks. Worker types are generated with `npx wrangler types`; CI checks their configuration hash with `npm run types:check`:
 
-1. Install dependencies:
 ```bash
 npm ci
+npm audit
+npm run types:check
+npm run build
+npm run test:security
+npm run test:bundle
 ```
 
-2. Deploy to Cloudflare Workers:
+`npm run test:bundle` uses Wrangler `--dry-run` and does not deploy. A production deployment is a separate, explicitly approved action only; do not deploy until the user has approved it, generated Worker types have been regenerated and checked against the current Wrangler configuration, the KV namespace and both secrets are configured, and a runtime smoke test has passed without unexpected cost. Never commit secrets or put real credentials in `.dev.vars` in Git.
 
-```bash
-npx wrangler deploy
+## ChatGPT client availability
+
+ChatGPT custom MCP connections are currently available on Business and Enterprise/Edu workspaces on the web. Pro supports custom MCP connections with read/fetch permissions only, and custom MCP connections are not supported in the ChatGPT mobile app. A Free account on iPhone therefore cannot connect this custom MCP server directly; this is a ChatGPT product limitation, not a Worker-code failure. See the [official OpenAI requirements](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+
+## Connect an MCP client
+
+Use this protected endpoint:
+
+```
+https://playwright-mcp-example.66trust66.workers.dev/mcp
 ```
 
-### Use with Cloudflare AI Playground
+The client should discover OAuth metadata from the endpoint and open the browser sign-in/consent flow. Do not use the former `/sse` URL.
 
-![alt text](https://github.com/cloudflare/playwright-mcp/raw/main/docs/imgs/playground-ai-screenshot.png)
+## Local development
 
-[Cloudflare playground AI](https://playground.ai.cloudflare.com/) is a great way to test MCP servers using LLM models available in Workers AI.
+Copy `.dev.vars.example` to `.dev.vars`. It sets `MCP_RESOURCE=http://localhost:8787/mcp` for local OAuth metadata and the canonical callback origin. Create a separate development GitHub OAuth App with homepage `http://localhost:8787` and callback `http://localhost:8787/callback`; use only its development Client ID and Secret in `.dev.vars`, never the production OAuth credentials. Configure a local KV namespace in Wrangler for the OAuth state store. `.dev.vars` is ignored by Git.
 
-- Navigate to https://playground.ai.cloudflare.com/
-- Ensure model is set to `llama-3.3-70b-instruct-fp8-fast`
-- In **MCP Servers**, set **URL** to `https://[my-mcp-url].workers.dev/sse`
-- Click **Connect**
-- Status should update to **Connected** and it should list 14 available tools
+## Security checks
 
-You can now start to interact with the model, and it will run necessary tools to accomplish what was requested.
+- GitHub Actions runs a TypeScript build, reports npm advisories, and blocks every known vulnerability across production and development dependencies.
+- CodeQL runs extended JavaScript/TypeScript security analysis on pull requests, pushes, and weekly.
+- Dependabot checks npm dependencies and GitHub Actions weekly.
+- CI actions are pinned to reviewed commit SHAs.
 
-> [!TIP]
-> For best results, give simple instructions consisting of one single action, e. g., "Create a new todo entry", "Go to cloudflare site", "Take a screenshot"
+## Important
 
-Example of a conversation:
+The GitHub OAuth allowlist currently permits only `mahe81-hub`. To authorize another account, change the explicit username check in `src/github-handler.ts` deliberately and review the security implications first.
 
-| Role | Message |
-|------|---------|
-| **User** | Go to demo.playwright.dev/todomvc |
-| **Assistant** | *runs browser_navigate tool*<br> The page has been navigated to https://demo.playwright.dev/todomvc/. The page title is "React • TodoMVC". The page snapshot shows the content of the page, including a heading, a textbox, and several links. |
-| **User** | Create some todo entry |
-| **Assistant** |  *runs browser_type tool*<br> A new todo entry "Buy groceries" has been created. The page snapshot shows the updated content of the page, including the new todo entry. |
-| **User** | Nice. Now create a todo in parrot style |
-| **Assistant** | *runs browser_type tool*<br> A new todo entry "Polly wants a cracker" has been created in parrot style. The page snapshot shows the updated content of the page, including the new todo entry. |
-| **User** | And create another todo in yoda style |
-| **Assistant** | *runs browser_type tool*<br> A new todo entry "A walk, I must take" has been created in Yoda style. The page snapshot shows the updated content of the page, including the new todo entry. |
-| **User** | Take a screenshot |
-| **Assistant** | *runs browser_take_screenshot tool*<br> ![alt text](https://github.com/cloudflare/playwright-mcp/raw/main/docs/imgs/todomvc-screenshot-1.png) A screenshot of the current page has been taken. The screenshot is in PNG format and is 56KB in size. |
-| **User** | Now click the checkbox of the parrot todo entry |
-| **Assistant** | *runs browser_clickt tool*<br> The checkbox of the parrot todo entry "Polly wants a cracker" has been clicked. The page snapshot shows the updated content of the page, with the checkbox now checked. |
-| **User** | Take a screenshot |
-| **Assistant** | *runs browser_take_screenshot tool*<br> ![alt text](https://github.com/cloudflare/playwright-mcp/raw/main/docs/imgs/todomvc-screenshot-2.png) A screenshot of the current page has been taken. The screenshot is in PNG format and is 58KB in size. |
-| **User** | Remove completed todo entries |
-| **Assistant** | *runs browser_clickt tool*<br> The "Clear completed" button has been clicked. The page snapshot shows the updated content of the page, with the completed todo entry "Polly wants a cracker" removed. |
-| **User** | Take a final screenshot |
-| **Assistant** | *runs browser_take_screenshot tool*<br> ![alt text](https://github.com/cloudflare/playwright-mcp/raw/main/docs/imgs/todomvc-screenshot-3.png) A final screenshot of the current page has been taken. The screenshot is in PNG format and is 50KB in size. |
 
-### Use with Claude Desktop
+## Upstream maintenance status
 
-As of now, [Claude Desktop](https://claude.ai/download) only supports local MCP servers. To use `playground-mcp` with Claude Desktop we make use of [mcp-remote](https://github.com/geelen/mcp-remote), a tool that proxies remote MCP servers and exposes them locally. Use the following configuration:
+The original `cloudflare/playwright-mcp` repository was archived on 2026-10-12, but Cloudflare moved the package into its `browser-run` monorepo. The current documented package is `@cloudflare/playwright-mcp` 0.0.6, based on upstream Playwright MCP 0.0.30. An independent security report describes a DNS-rebinding risk in that 0.0.30 transport. Because this project uses the legacy `McpAgent` transport, its Worker wrapper validates the canonical Host and allowlists browser Origins before forwarding authenticated MCP requests. Keep monitoring the new monorepo and package releases; npm audit does not detect application-level transport flaws.
 
-1. Open the configuration file for Claude Desktop.
-2. Add the following JSON snippet under the `mcpServers` section:
 
-```json
-{
-  "mcpServers": {
-    "cloudflare-playwright-mcp": {
-      "command": "npx",
-      "args": [
-        "mcp-remote",
-        "https://[my-mcp-url].workers.dev/sse"
-      ]
-    }
-  }
-}
-```
 
-3. Save the configuration file and **restart** Claude Desktop to apply the changes.
+## Dependency compatibility notes
 
-This setup ensures that Claude Desktop can communicate with the Cloudflare Playwright MCP server.
-
-Here's an example of a session opening the TODO demo app, adding "buy lemons" and doing a screenshot, taking advantage of playwright-mcp tools and Browser Rendering:
-
-![alt text](https://github.com/cloudflare/playwright-mcp/raw/main/docs/imgs/claudemcp.gif)
-
-### Configure in VSCode
-
-You can install the Playwright MCP server using the [VS Code CLI](https://code.visualstudio.com/docs/configure/command-line):
-
-```bash
-# For VS Code
-code --add-mcp '{"name":"cloudflare-playwright","type":"sse","url":"https://[my-mcp-url].workers.dev/sse"}'
-```
-
-```bash
-# For VS Code Insiders
-code-insiders --add-mcp '{"name":"cloudflare-playwright","type":"sse","url":"https://[my-mcp-url].workers.dev/sse"}'
-```
-
-After installation, the Playwright MCP server will be available for use with your GitHub Copilot agent in VS Code.
+- The published `@cloudflare/playwright-mcp` package declares `agents ^0.0.109`. That version line falls below the fixed versions for known Agents advisories (0.3.7 and 0.3.10), so this project overrides it to the patched `agents 0.35.0`. This is outside the package's declared range and the newer legacy-agent entry imports the optional `@modelcontextprotocol/server` peer, so that peer is installed explicitly. The `McpAgent` API remains available and type-checks, but a deployed runtime smoke test is still required before production.
+- **Runtime compatibility date:** `wrangler.toml` now sets `compatibility_date = "2025-09-15"`, the minimum required by Cloudflare's [current Playwright documentation](https://developers.cloudflare.com/browser-run/playwright/) for `@cloudflare/playwright` 0.0.11. The generated `worker-configuration.d.ts` still needs to be regenerated with the pinned Wrangler version and checked before deployment.
+- The MCP package currently relies on the legacy Workers-compatible `@cloudflare/playwright/fs` export. The Browser Run monorepo notes that newer `@cloudflare/playwright` 1.x releases removed that export, so do not upgrade this dependency independently until the MCP package is adapted and tested.
+- The pinned `@cloudflare/playwright` 0.0.11 source also predates the session-ID validation now present in the Browser Run 1.x main line. The newer package removes the `fs` export required by this MCP fork, so receiving that hardening requires an upstream MCP bundle change; keep monitoring and do not override the pin blindly.
+- Cloudflare's current Playwright documentation says concurrent browser connections require `@cloudflare/playwright` 1.3.0 or later; 0.0.11 uses the legacy single-connection workflow. This may limit simultaneous ChatGPT and Claude connections. The newer package removes the `fs` export required by the current MCP fork, so treat simultaneous use as unverified until upstream updates the MCP bundle or a safe migration is tested.
+- Cloudflare marks `McpAgent` deprecated and feature-frozen. Migration to the stateless MCP SDK v2 handler is a separate architecture task and must be planned and tested explicitly.

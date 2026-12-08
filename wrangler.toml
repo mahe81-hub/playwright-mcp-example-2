@@ -1,6 +1,6 @@
 name = "playwright-mcp-example"
 main = "src/index.ts"
-compatibility_date = "2025-03-10"
+compatibility_date = "2025-09-15"
 compatibility_flags = ["nodejs_compat"]
 
 [browser]
@@ -13,3 +13,11 @@ new_sqlite_classes = ["PlaywrightMCP"]
 [[durable_objects.bindings]]
 name = "MCP_OBJECT"
 class_name = "PlaywrightMCP"
+
+# OAuth state storage.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "fbbab3684a424b6da1171799be7276c1"
+
+[vars]
+MCP_RESOURCE = "https://playwright-mcp-example.66trust66.workers.dev/mcp"

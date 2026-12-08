@@ -1,0 +1,75 @@
+name: Refresh npm lockfile
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - security/oauth-github
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/refresh-lockfile.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-lockfile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[lockfile refresh]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Update dependencies within declared semver ranges without running package scripts
+        run: npm update --package-lock-only --ignore-scripts --no-audit
+      - name: Apply non-breaking dependency security fixes
+        run: npm audit fix --package-lock-only --ignore-scripts
+      - name: Install locked dependencies
+        run: npm ci
+      # Regenerate the committed runtime and binding declarations after Wrangler config changes.
+      - name: Regenerate Worker types from Wrangler configuration
+        run: npx wrangler types worker-configuration.d.ts
+      - name: Verify generated Worker types
+        run: npm run types:check
+      - name: Block all known dependency vulnerabilities
+        run: npm audit
+      - name: Type-check Worker
+        run: npm run build
+      - name: Bundle Worker without deployment
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npm run test:bundle
+      - name: Test MCP request guard
+        run: npm run test:security
+      - name: Commit updated lockfile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- package-lock.json worker-configuration.d.ts; then
+            echo "Lockfile and generated Worker types are already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json worker-configuration.d.ts
+          git commit -m "chore: refresh lockfile and Worker types [lockfile refresh]"
+          for attempt in 1 2 3; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            if git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            echo "Push raced with another commit; retrying (${attempt}/3)."
+          done
+          exit 1
