@@ -7,6 +7,7 @@ This Worker exposes Cloudflare Playwright browser tools through a remote MCP end
 - The authorization screen uses the OAuth provider's browser-bound, single-use consent transaction. The user can explicitly allow or deny each client request.
 - GitHub sign-in uses OAuth state bound to the browser and PKCE with S256. Only the configured GitHub account ID and matching login are accepted.
 - The short-lived GitHub access token is used only to verify identity and is revoked immediately; it is never stored in the MCP grant or passed to the MCP client.
+- Browser tools are limited to core interaction, tab management, and waiting. File transfer, browser history, PDF export, and testing helpers are disabled.
 - MCP clients connect to `/mcp` using the OAuth authorization flow.
 - GitHub is used only to authenticate the account owner. The OAuth callback accepts only the GitHub account `mahe81-hub`.
 - Every new MCP client authorization displays a consent screen.
@@ -55,7 +56,7 @@ Copy `.dev.vars.example` to `.dev.vars` and fill it with development-only GitHub
 
 ## Security checks
 
-- GitHub Actions runs a TypeScript build, reports npm advisories, and blocks high/critical production dependency advisories.
+- GitHub Actions runs a TypeScript build, reports npm advisories, and blocks high/critical vulnerabilities across production and development dependencies.
 - CodeQL runs extended JavaScript/TypeScript security analysis on pull requests, pushes, and weekly.
 - Dependabot checks npm dependencies and GitHub Actions weekly.
 - CI actions are pinned to reviewed commit SHAs.
