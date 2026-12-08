@@ -38,17 +38,17 @@ jobs:
           node --input-type=module <<'CHECK'
           import { readFile, writeFile } from "node:fs/promises";
           const workflow = await readFile(".github/workflows/claude-bridge.yml", "utf8");
-          const startMarker = "          node --input-type=module <<'NODE'\\n";
-          const endMarker = "\\n          NODE\\n";
+          const startMarker = "          node --input-type=module <<'NODE'\n";
+          const endMarker = "\n          NODE\n";
           const start = workflow.indexOf(startMarker);
           if (start < 0) throw new Error("Claude bridge script start marker not found");
           const bodyStart = start + startMarker.length;
           const end = workflow.indexOf(endMarker, bodyStart);
           if (end < 0) throw new Error("Claude bridge script end marker not found");
           const script = workflow.slice(bodyStart, end)
-            .split("\\n")
+            .split("\n")
             .map((line) => line.startsWith("          ") ? line.slice(10) : line)
-            .join("\\n") + "\\n";
+            .join("\n") + "\n";
           await writeFile("/tmp/claude-bridge-check.mjs", script);
           CHECK
           node --check /tmp/claude-bridge-check.mjs
