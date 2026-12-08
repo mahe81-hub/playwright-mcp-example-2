@@ -10,7 +10,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: claude-bridge-${{ github.event.issue.number }}
+  group: claude-bridge-${{ github.event.comment.id }}
   cancel-in-progress: false
 
 jobs:
