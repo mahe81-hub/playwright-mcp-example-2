@@ -14,6 +14,7 @@ This Worker exposes Cloudflare Playwright browser tools through a remote MCP end
 - MCP clients connect to `/mcp` using the OAuth authorization flow.
 - GitHub is used only to authenticate the account owner. The OAuth callback accepts only the GitHub account `mahe81-hub`.
 - Every new MCP client authorization displays a consent screen.
+- Access tokens expire after 1 hour; refresh grants have an absolute 30-day lifetime, after which the user must authorize again.
 - Dynamic OAuth client registrations expire after 30 days of inactivity and are renewed when active clients successfully use the token endpoint.
 - Dynamic registration is public by design, but registration alone grants no access: every authorization still requires the GitHub account allowlist and an explicit consent decision showing the app, redirect host, and requested scopes.
 - OAuth state is stored in Cloudflare KV, expires after ten minutes, and is bound to the browser session to protect against CSRF.
@@ -35,15 +36,17 @@ This Worker exposes Cloudflare Playwright browser tools through a remote MCP end
 
 ## Build and deploy
 
-After the KV namespace ID and both GitHub OAuth secrets are configured:
+After the KV namespace ID and both GitHub OAuth secrets are configured, run the full non-deploying checks:
 
 ```bash
 npm ci
+npm audit
 npm run build
-npx wrangler deploy
+npm run test:security
+npm run test:bundle
 ```
 
-Do not deploy until the KV namespace and both secrets are configured. Never commit secrets or put real credentials in `.dev.vars` in Git.
+`npm run test:bundle` uses Wrangler `--dry-run` and does not deploy. A production deployment is a separate, explicitly approved action only; do not deploy until the user has approved it, the compatibility date and generated types are corrected, the KV namespace and both secrets are configured, and the runtime smoke test has passed. Never commit secrets or put real credentials in `.dev.vars` in Git.
 
 ## Connect an MCP client
 
