@@ -29,8 +29,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Resolve lockfile for manifest changes
-        run: npm install --package-lock-only --ignore-scripts --no-audit
       - name: Install locked dependencies
         run: npm ci
       - name: Report dependency vulnerabilities
