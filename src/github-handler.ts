@@ -5,7 +5,7 @@ import {
   type OAuthHelpers,
 } from "@cloudflare/workers-oauth-provider";
 
-type OAuthEnv = Env & {
+export type OAuthEnv = Env & {
   OAUTH_PROVIDER: OAuthHelpers;
 };
 
