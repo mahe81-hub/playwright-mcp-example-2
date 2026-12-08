@@ -15,16 +15,8 @@ export const PlaywrightMCP = createMcpAgent(env.BROWSER, {
 
 const mcpHandler = PlaywrightMCP.serve("/mcp");
 
-const protectedMcpHandler: ExportedHandler<Env> = {
-  fetch(request, bindings, ctx) {
-    const rejection = guardMcpRequest(request, bindings.MCP_RESOURCE);
-    if (rejection) return rejection;
-    return mcpHandler.fetch(request, bindings, ctx);
-  },
-};
-
-export default new OAuthProvider<Env>({
-  apiHandler: protectedMcpHandler,
+const oauthProvider = new OAuthProvider<Env>({
+  apiHandler: mcpHandler,
   apiRoute: "/mcp",
   authorizeEndpoint: "/authorize",
   clientRegistrationEndpoint: "/register",
@@ -36,3 +28,17 @@ export default new OAuthProvider<Env>({
   tokenEndpoint: "/token",
   resourceMetadata: { resource: env.MCP_RESOURCE },
 });
+
+const worker: ExportedHandler<Env> = {
+  fetch(request, bindings, ctx) {
+    // Guard the complete /mcp prefix, including unauthenticated CORS preflights,
+    // before OAuthProvider or the legacy MCP transport processes the request.
+    if (new URL(request.url).pathname.startsWith("/mcp")) {
+      const rejection = guardMcpRequest(request, bindings.MCP_RESOURCE);
+      if (rejection) return rejection;
+    }
+    return oauthProvider.fetch(request, bindings, ctx);
+  },
+};
+
+export default worker;
