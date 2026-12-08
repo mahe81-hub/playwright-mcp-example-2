@@ -65,3 +65,9 @@ Copy `.dev.vars.example` to `.dev.vars` and fill it with development-only GitHub
 ## Important
 
 The GitHub OAuth allowlist currently permits only `mahe81-hub`. To authorize another account, change the explicit username check in `src/github-handler.ts` deliberately and review the security implications first.
+
+
+## Upstream maintenance status
+
+The upstream `cloudflare/playwright-mcp` repository was archived by Cloudflare on 2026-10-12 and is read-only. This project therefore cannot rely on future upstream security fixes. Dependency audits and OAuth protection reduce risk but do not replace maintenance of the browser automation engine itself. Reassess the upstream implementation before production deployment and whenever new security advisories appear.
+
