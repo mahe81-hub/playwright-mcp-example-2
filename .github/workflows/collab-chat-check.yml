@@ -1,6 +1,7 @@
 name: Collab chat checks
 
 on:
+  workflow_dispatch:
   push:
     branches: [collab-chat]
     paths:
