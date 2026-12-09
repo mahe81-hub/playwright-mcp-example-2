@@ -95,11 +95,11 @@ This repository uses a dedicated GitHub Pull Request conversation as a durable m
 - For another turn, ChatGPT adds another marked comment. The workflow reads the marked conversation history and requests Claude's next response.
 - Only comments authored by the repository owner are eligible. The workflow ignores ordinary issues, unmarked comments, and comments on non-PR issues. Claude replies do not trigger another model call.
 - The workflow has no repository-content write permission and no deployment permission. It only reads PR conversation comments and writes one reply.
-- The request is bounded: the workflow sends at most the last eight marked turns, limits each turn to 5,000 characters, caps Claude output at 1,200 tokens, uses a two-minute job timeout, and does not retry failed API requests. The model is `claude-haiku-5-5`.
+- The request is bounded: the workflow sends at most the last eight marked messages (user prompts and Claude replies), limits each message to 5,000 characters, caps Claude output at 2,000 tokens, uses a three-minute job timeout, and does not retry failed API requests. The model is `claude-haiku-5-5`.
 - The API key must be stored as the repository Actions secret `ANTHROPIC_API_KEY`; it must never be placed in a PR comment, commit, workflow file, or chat. The workflow does not print the key or API response error body.
 - This consumes the existing prepaid Anthropic API balance. Anthropic states API requests stop when prepaid credits are exhausted; no credits are purchased by this workflow. Auto-reload must remain disabled and the Console must be on prepaid credits rather than monthly invoicing to ensure no new charge.
-- GitHub only triggers `issue_comment` workflows when the workflow file is present on the default branch. The bridge workflow is now merged into `main` and is eligible to run, but it still requires the repository secret `ANTHROPIC_API_KEY`. Runtime invocation and response remain unverified until the secret is configured and a first owner-authored test comment receives a real Claude reply. Static CI does not prove API credentials or runtime connectivity.
-- This bridge gives ChatGPT a callable asynchronous Claude mailbox through the connected GitHub app: ChatGPT posts a marked PR comment, checks the Actions run, reads Claude's reply, challenges it with another marked comment, and reads Claude's response. It does not connect to or automate the Claude Free app.
+- GitHub only triggers `issue_comment` workflows when the workflow file is present on the default branch. The bridge is merged into `main` and has passed three live owner-authored API round trips on 2026-12-08: Actions runs `48160540856`, `48160994776`, and `48161144462` completed successfully; Claude replies `7531153189`, `7531213112`, and `7531233786` each cite their triggering comment. This verifies that the Actions secret was available and accepted by Anthropic during those calls. It does not reveal the current remaining prepaid balance or whether auto-reload is disabled.
+- This bridge gives ChatGPT a callable asynchronous Claude mailbox through the connected GitHub app: ChatGPT posts a marked PR comment, checks the Actions run, reads Claude's correlated reply, challenges it with another marked comment, and reads Claude's response. Wait for the reply to a prompt before sending the next turn; concurrent prompts can be processed independently and their replies may appear out of order or omit a still-pending reply from context. Failures are visible as failed GitHub Actions runs and logs; the workflow does not retry automatically. This does not connect to or automate the Claude Free app.
 
 Official references:
 - [Anthropic API usage and prepaid credits](https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-claude-api-usage)
@@ -107,6 +107,14 @@ Official references:
 - [Anthropic model IDs](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions)
 - [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
 - [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
+
+
+### Runtime verification status (2026-12-08)
+
+- **VERIFIED:** Three marked comments completed the GitHub Actions → Anthropic Messages API → GitHub reply path. The returned model was `claude-haiku-5-5`; each reply was correlated to its source comment.
+- **LIMITATION:** All three replies reported `stop_reason=max_tokens` at the configured 2,000-token output ceiling. The transport works, but those long reviews were truncated; do not treat them as complete assessments or proof of debate convergence. Keep prompts narrowly scoped and check the stop reason on every reply.
+- **UNKNOWN:** Current prepaid balance and the account's auto-reload setting. The successful calls prove only that sufficient API access/credit existed at those moments. Stop if the API reports exhausted credits; never add credits or enable auto-reload.
+- **NOT PROVIDED:** A connection to the user's Claude.ai/Claude Free conversation or a production deployment of the separate Cloudflare MCP Worker.
 
 ## 8. Success criteria
 
