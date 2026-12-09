@@ -66,13 +66,14 @@ function makeId() {
 }
 
 function createConversation() {
+  const previousConversations = [...conversations];
   const previousActiveId = activeId;
   const item = { id: makeId(), title: "Neues Gespräch", updatedAt: Date.now(), messages: [] };
   conversations.unshift(item);
   conversations = conversations.slice(0, MAX_CONVERSATIONS);
   activeId = item.id;
   if (!persist()) {
-    conversations = conversations.filter((conversation) => conversation.id !== item.id);
+    conversations = previousConversations;
     activeId = previousActiveId && conversations.some((conversation) => conversation.id === previousActiveId)
       ? previousActiveId
       : conversations[0]?.id ?? null;
@@ -184,14 +185,15 @@ function buildHandoffText(provider) {
     }
     omitted = index + 1;
     if (selected.length === 0 && remaining > 0) {
-      selected.unshift(entry.slice(-remaining));
-      omitted = index;
+      const authorPrefix = message.author + ":\n";
+      const textBudget = Math.max(0, remaining - authorPrefix.length);
+      selected.unshift(authorPrefix.slice(0, remaining) + message.text.slice(-textBudget));
     }
     break;
   }
 
   const history = [
-    omitted ? "[Hinweis: " + omitted + " ältere Nachricht(en) wurden wegen des Übergabelimits ausgelassen.]" : "",
+    omitted ? "[Hinweis: " + omitted + " ältere Nachricht(en) oder Nachrichtenteile wurden wegen des Übergabelimits ausgelassen.]" : "",
     ...selected
   ].filter(Boolean).join("\n\n");
   return [
