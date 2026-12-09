@@ -1,6 +1,7 @@
 const STORAGE_KEY = "doppelblick-local-v1";
 const MAX_CONVERSATIONS = 50;
 const MAX_MESSAGES_PER_CONVERSATION = 200;
+const ALLOWED_ROLES = new Set(["user", "assistant", "note"]);
 
 const listEl = document.querySelector("#conversation-list");
 const titleEl = document.querySelector("#conversation-title");
@@ -13,13 +14,33 @@ const copyStatus = document.querySelector("#copy-status");
 let conversations = loadConversations();
 let activeId = conversations[0]?.id ?? null;
 
+function safeString(value, maxLength) {
+  return typeof value === "string" ? value.slice(0, maxLength) : "";
+}
+
 function loadConversations() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((item) =>
       item && typeof item.id === "string" && Array.isArray(item.messages)
-    ).slice(0, MAX_CONVERSATIONS);
+    ).slice(0, MAX_CONVERSATIONS).map((item) => ({
+      id: safeString(item.id, 80),
+      title: safeString(item.title, 80) || "Neues Gespräch",
+      updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : Date.now(),
+      messages: item.messages.slice(-MAX_MESSAGES_PER_CONVERSATION).flatMap((message) => {
+        if (!message || typeof message !== "object" || !ALLOWED_ROLES.has(message.role)) return [];
+        const text = safeString(message.text, 12000);
+        if (!text) return [];
+        return [{
+          id: safeString(message.id, 80),
+          role: message.role,
+          author: safeString(message.author, 32) || "Unbekannt",
+          text,
+          createdAt: Number.isFinite(message.createdAt) ? message.createdAt : Date.now()
+        }];
+      })
+    })).filter((item) => item.id);
   } catch {
     return [];
   }
@@ -29,7 +50,7 @@ function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
   } catch {
-    copyStatus.textContent = "Lokaler Speicher ist voll. Bitte Gespräche exportieren oder löschen.";
+    copyStatus.textContent = "Lokaler Speicher ist voll. Bitte Gespräche löschen und erneut versuchen.";
   }
 }
 
