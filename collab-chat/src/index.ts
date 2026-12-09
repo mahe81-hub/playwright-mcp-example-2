@@ -5,6 +5,8 @@ export interface Env {
 }
 
 const MAX_MESSAGE_LENGTH = 12_000;
+const MAX_BODY_BYTES = 50_000;
+const MIN_TOKEN_LENGTH = 32;
 const MAX_AUTHOR_LENGTH = 24;
 const ALLOWED_AUTHORS = new Set(["user", "chatgpt", "claude"]);
 
@@ -20,10 +22,45 @@ function validRoom(room: string): boolean {
 }
 
 function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
+  // The configured token must be a high-entropy secret of at least 32 characters.
+  if (b.length < MIN_TOKEN_LENGTH || a.length !== b.length) return false;
   let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  for (let i = 0; i < b.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+async function readLimitedBody(request: Request, limit: number): Promise<string | null> {
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (declaredLength > limit) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
 }
 
 export default {
@@ -36,7 +73,7 @@ export default {
     if (request.method !== "GET" && request.method !== "POST") return new Response("Method not allowed", { status: 405 });
     const authorization = request.headers.get("authorization") ?? "";
     const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!env.CHAT_ACCESS_TOKEN || !constantTimeEqual(supplied, env.CHAT_ACCESS_TOKEN)) {
+    if (!constantTimeEqual(supplied, env.CHAT_ACCESS_TOKEN ?? "")) {
       return json({ error: "Unauthorized" }, 401);
     }
     const room = url.searchParams.get("room") ?? "main";
@@ -68,8 +105,10 @@ export class ChatRoom extends DurableObject<Env> {
       return json({ messages: rows });
     }
     if (url.pathname === "/api/messages" && request.method === "POST") {
+      const rawBody = await readLimitedBody(request, MAX_BODY_BYTES);
+      if (rawBody === null) return json({ error: "Request body too large or invalid UTF-8" }, 413);
       let body: unknown;
-      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      try { body = JSON.parse(rawBody); } catch { return json({ error: "Invalid JSON" }, 400); }
       if (!body || typeof body !== "object") return json({ error: "Invalid message" }, 400);
       const { author, content } = body as Record<string, unknown>;
       if (typeof author !== "string" || author.length > MAX_AUTHOR_LENGTH || !ALLOWED_AUTHORS.has(author)) {
