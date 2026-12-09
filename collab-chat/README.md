@@ -17,10 +17,31 @@ Ein kleiner, eigenständiger Cloudflare-Worker-Chat mit Durable Objects (SQLite)
 Voraussetzung: Node.js und Wrangler. Im Verzeichnis `collab-chat`:
 
 ```sh
-npx wrangler dev
+npm install
 ```
 
-Für den lokalen Test muss in einer lokalen, nicht eingecheckten `.dev.vars` ein ausreichend langer zufälliger Wert für `CHAT_ACCESS_TOKEN` stehen. Niemals den echten Schlüssel committen oder in Issues/Chats posten.
+Lege dort eine lokale Datei `.dev.vars` mit einem zufälligen Zugriffsschlüssel an (mindestens 32 Zeichen):
+
+```ini
+CHAT_ACCESS_TOKEN=hier-einen-langen-zufaelligen-geheimwert-eintragen
+```
+
+Starte anschließend:
+
+```sh
+npm run dev
+```
+
+Die lokale Adresse zeigt Wrangler im Terminal an. Den Zugriffsschlüssel nur in der Chat-Oberfläche eingeben. Niemals die echte `.dev.vars` committen oder in Issues/Chats posten.
+
+Prüfungen:
+
+```sh
+npm run check
+npm run build
+```
+
+Beide Befehle werden zusätzlich durch GitHub Actions auf diesem Branch ausgeführt. Die Build-Prüfung ist ein Dry-Run und veröffentlicht nichts.
 
 ## Deployment
 
