@@ -1,0 +1,185 @@
+const STORAGE_KEY = "doppelblick-local-v1";
+const MAX_CONVERSATIONS = 50;
+const MAX_MESSAGES_PER_CONVERSATION = 200;
+
+const listEl = document.querySelector("#conversation-list");
+const titleEl = document.querySelector("#conversation-title");
+const messagesEl = document.querySelector("#messages");
+const messageInput = document.querySelector("#message-input");
+const replyInput = document.querySelector("#reply-input");
+const replyProvider = document.querySelector("#reply-provider");
+const copyStatus = document.querySelector("#copy-status");
+
+let conversations = loadConversations();
+let activeId = conversations[0]?.id ?? null;
+
+function loadConversations() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) =>
+      item && typeof item.id === "string" && Array.isArray(item.messages)
+    ).slice(0, MAX_CONVERSATIONS);
+  } catch {
+    return [];
+  }
+}
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
+  } catch {
+    copyStatus.textContent = "Lokaler Speicher ist voll. Bitte Gespräche exportieren oder löschen.";
+  }
+}
+
+function makeId() {
+  return globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2);
+}
+
+function createConversation() {
+  const item = { id: makeId(), title: "Neues Gespräch", updatedAt: Date.now(), messages: [] };
+  conversations.unshift(item);
+  conversations = conversations.slice(0, MAX_CONVERSATIONS);
+  activeId = item.id;
+  persist();
+  render();
+  messageInput.focus();
+}
+
+function activeConversation() {
+  return conversations.find((item) => item.id === activeId) ?? null;
+}
+
+function formatDate(timestamp) {
+  return new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short" }).format(new Date(timestamp));
+}
+
+function addMessage(role, author, text) {
+  const conversation = activeConversation();
+  if (!conversation || !text.trim()) return;
+  if (conversation.messages.length >= MAX_MESSAGES_PER_CONVERSATION) {
+    copyStatus.textContent = "Dieses Gespräch hat das lokale Nachrichtenlimit erreicht. Bitte starte ein neues.";
+    return;
+  }
+  conversation.messages.push({ id: makeId(), role, author, text: text.trim(), createdAt: Date.now() });
+  if (conversation.messages.length === 1 && role === "user") {
+    conversation.title = text.trim().replace(/\s+/g, " ").slice(0, 42) || "Neues Gespräch";
+  }
+  conversation.updatedAt = Date.now();
+  conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+  persist();
+  render();
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function render() {
+  listEl.replaceChildren();
+  for (const conversation of conversations) {
+    const button = element("button", "conversation-item" + (conversation.id === activeId ? " active" : ""));
+    button.type = "button";
+    button.append(element("strong", "", conversation.title || "Neues Gespräch"));
+    button.append(element("span", "", conversation.messages.length + " Nachrichten"));
+    button.addEventListener("click", () => { activeId = conversation.id; render(); });
+    listEl.append(button);
+  }
+
+  const conversation = activeConversation();
+  titleEl.textContent = conversation?.title || "Neues Gespräch";
+  messagesEl.replaceChildren();
+  if (!conversation || conversation.messages.length === 0) {
+    const empty = element("div", "empty-state");
+    empty.append(element("div", "spark", "✦"));
+    empty.append(element("h3", "", "Ein Gedanke. Zwei Blickwinkel."));
+    empty.append(element("p", "", "Schreibe deine Aufgabe. Danach kannst du den Text bewusst an ChatGPT oder Claude übergeben und die Antwort hier speichern."));
+    messagesEl.append(empty);
+  } else {
+    for (const message of conversation.messages) {
+      const bubble = element("article", "message " + message.role);
+      bubble.append(element("span", "meta", message.author + " · " + formatDate(message.createdAt)));
+      bubble.append(element("div", "message-body", message.text));
+      messagesEl.append(bubble);
+    }
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+}
+
+function buildHandoffText(provider) {
+  const conversation = activeConversation();
+  if (!conversation) return "";
+  const history = conversation.messages.map((message) =>
+    message.author + ":\n" + message.text
+  ).join("\n\n");
+  return [
+    "Du bist " + provider + " in einem gemeinsamen, kritisch prüfenden Arbeitsablauf.",
+    "Analysiere die Aufgabe eigenständig. Stimme nicht nur aus Höflichkeit zu.",
+    "Kennzeichne VERIFIED, INFERRED, UNKNOWN und DISPUTED. Nenne konkrete Belege und offene Fragen.",
+    "Antworte vollständig und knapp. Behaupte keine Tests oder Live-Prüfungen, die du nicht selbst durchgeführt hast.",
+    "",
+    "BISHERIGER GESPRÄCHSVERLAUF",
+    history,
+    "",
+    "Bitte bearbeite die letzte Nutzeraufgabe."
+  ].join("\n");
+}
+
+async function copyFor(provider) {
+  const text = buildHandoffText(provider);
+  if (!text) {
+    copyStatus.textContent = "Bitte schreibe zuerst eine Nachricht.";
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    copyStatus.textContent = "Text für " + provider + " kopiert. Öffne " + provider + " und füge ihn dort ein.";
+  } catch {
+    copyStatus.textContent = "Kopieren wurde vom Browser blockiert. Bitte markiere den Chattext und kopiere ihn manuell.";
+  }
+}
+
+document.querySelector("#new-chat").addEventListener("click", createConversation);
+document.querySelector("#message-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = messageInput.value.trim();
+  if (!text) return;
+  if (!activeConversation()) createConversation();
+  addMessage("user", "Du", text);
+  messageInput.value = "";
+  messageInput.focus();
+});
+document.querySelector("#reply-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = replyInput.value.trim();
+  if (!text) return;
+  const provider = replyProvider.value;
+  addMessage(provider === "Notiz" ? "note" : "assistant", provider, text);
+  replyInput.value = "";
+});
+document.querySelector("#delete-chat").addEventListener("click", () => {
+  const conversation = activeConversation();
+  if (!conversation) return;
+  if (!window.confirm("Dieses Gespräch und seine lokalen Nachrichten löschen?")) return;
+  conversations = conversations.filter((item) => item.id !== activeId);
+  activeId = conversations[0]?.id ?? null;
+  persist();
+  render();
+});
+document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
+document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
+
+if (!activeId) createConversation();
+else render();
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {
+      copyStatus.textContent = "Offline-Speicherung konnte nicht aktiviert werden.";
+    });
+  });
+}
