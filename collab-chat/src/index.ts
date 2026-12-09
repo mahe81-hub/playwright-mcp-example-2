@@ -1,3 +1,5 @@
+import { DurableObject } from "cloudflare:workers";
+
 export interface Env {
   CHAT_ROOMS: DurableObjectNamespace<ChatRoom>;
   CHAT_ACCESS_TOKEN: string;
