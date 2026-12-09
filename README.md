@@ -94,3 +94,20 @@ The original `cloudflare/playwright-mcp` repository was archived on 2026-10-12, 
 - The pinned `@cloudflare/playwright` 0.0.11 source also predates the session-ID validation now present in the Browser Run 1.x main line. The newer package removes the `fs` export required by this MCP fork, so receiving that hardening requires an upstream MCP bundle change; keep monitoring and do not override the pin blindly.
 - Cloudflare's current Playwright documentation says concurrent browser connections require `@cloudflare/playwright` 1.3.0 or later; 0.0.11 uses the legacy single-connection workflow. This may limit simultaneous ChatGPT and Claude connections. The newer package removes the `fs` export required by the current MCP fork, so treat simultaneous use as unverified until upstream updates the MCP bundle or a safe migration is tested.
 - Cloudflare marks `McpAgent` deprecated and feature-frozen. Migration to the stateless MCP SDK v2 handler is a separate architecture task and must be planned and tested explicitly.
+
+## Cost and billing guardrails
+
+Verified against provider documentation on 2026-12-09; prices and included quotas can change, so re-check the linked pages before any deployment or sustained use.
+
+- This repository is public and the current workflows use standard `ubuntu-latest` GitHub-hosted runners. GitHub documents standard runners in public repositories as free and unlimited. Do not switch these jobs to larger runners without checking their separate pricing.
+- The Cloudflare Workers Free plan is the default. The Workers Paid plan has a minimum account charge of **$5 USD per month**, separate from any other Cloudflare plan. Repository code does not reveal which plan the account currently uses.
+- Cloudflare Browser Run is available on Free and Paid plans. The documented Free allowance is **10 browser minutes per day** and **3 concurrent browsers**. Paid includes **10 browser hours per month**, then **$0.09 per additional browser hour**; concurrent-browser overage is separately priced. Check live Browser Run usage before enabling or load-testing browser sessions.
+- This project binds Cloudflare Browser Run through `env.BROWSER` and uses a Durable Object plus KV for OAuth state. Actual usage, account plan, and any account-level charges cannot be inferred from this repository.
+- The production deployment workflow is manual-only (`workflow_dispatch`); pushes and pull requests do not deploy the Worker. Keep this protection. A deployment is not approval to incur Browser Run usage.
+- The former Anthropic API workflow has been removed. The current repository workflows do not call the Anthropic or OpenAI model APIs. GitHub OAuth calls in the Worker are identity checks, not model API calls.
+- Before any production deployment or runtime test, verify the Cloudflare plan, Workers usage, Browser Run usage, Durable Objects/KV usage, and account spending controls. If the account is on Workers Paid, the $5 monthly minimum remains even when this Worker is idle. Do not deploy or run browser sessions until the user has confirmed the account is on an acceptable no-cost configuration.
+
+Provider references:
+- [Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+- [Cloudflare Browser Run pricing](https://developers.cloudflare.com/browser-run/pricing/)
+- [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage)
