@@ -120,11 +120,12 @@ export class ChatRoom extends DurableObject<Env> {
         return json({ error: `Message must contain 1–${MAX_MESSAGE_LENGTH} characters` }, 400);
       }
       const createdAt = new Date().toISOString();
-      const result = this.ctx.storage.sql.exec(
-        "INSERT INTO messages (author, content, created_at) VALUES (?, ?, ?)",
+      const inserted = this.ctx.storage.sql.exec(
+        "INSERT INTO messages (author, content, created_at) VALUES (?, ?, ?) RETURNING id",
         author, content.trim(), createdAt
-      );
-      return json({ message: { id: Number(result.lastRowId), author, content: content.trim(), created_at: createdAt } }, 201);
+      ).toArray()[0] as { id: number } | undefined;
+      if (!inserted) return json({ error: "Message could not be stored" }, 500);
+      return json({ message: { id: Number(inserted.id), author, content: content.trim(), created_at: createdAt } }, 201);
     }
     return new Response("Not found", { status: 404 });
   }
