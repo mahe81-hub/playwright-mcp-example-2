@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111827">
   <meta name="description" content="Lokaler Chat-Prototyp für die Zusammenarbeit von ChatGPT und Claude.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Doppelblick – gemeinsamer Chat</title>
@@ -29,7 +31,7 @@
           <button id="new-chat" class="icon-button" type="button" aria-label="Neues Gespräch" title="Neues Gespräch">＋</button>
         </div>
         <div id="conversation-list" class="conversation-list"></div>
-        <p class="privacy-note">Deine Nachrichten werden nur lokal in diesem Browser gespeichert. Es gibt noch keine KI-Verbindung.</p>
+        <p class="privacy-note">Deine Nachrichten werden lokal und unverschlüsselt in diesem Browser gespeichert. Es gibt noch keine KI-Verbindung.</p>
       </aside>
 
       <section class="chat-panel" aria-label="Chat">
