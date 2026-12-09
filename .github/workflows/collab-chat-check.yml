@@ -1,0 +1,31 @@
+name: Collab chat checks
+
+on:
+  push:
+    branches: [collab-chat]
+    paths:
+      - "collab-chat/**"
+      - ".github/workflows/collab-chat-check.yml"
+  pull_request:
+    branches: [collab-chat]
+    paths:
+      - "collab-chat/**"
+      - ".github/workflows/collab-chat-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: collab-chat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run check
+      - run: npm run build
