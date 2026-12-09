@@ -6,8 +6,9 @@ Dies ist zunächst nur eine statische Oberfläche. Sie enthält **keine KI-Anbin
 
 - Responsive Oberfläche für iPhone und Desktop.
 - Lokale Gesprächsliste und Verlauf über `localStorage`.
-- Manuelles Kopieren eines Gesprächs an ChatGPT oder Claude.
+- Manuelles Kopieren eines Gesprächs an ChatGPT oder Claude; die Übergabe ist auf 24.000 Zeichen begrenzt und bevorzugt die neuesten Nachrichten.
 - Manuelles Einfügen der Antworten zurück in den Verlauf.
+- Fehlgeschlagene lokale Speichervorgänge werden erkannt und die betroffene Änderung wird zurückgenommen.
 - Offline-Shell über einen Service Worker, sobald die App einmal über HTTPS geladen wurde.
 - Keine externen JavaScript-Bibliotheken, Analytics oder eingebetteten Drittanbieter.
 
