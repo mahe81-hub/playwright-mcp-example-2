@@ -94,10 +94,10 @@ function formatDate(timestamp) {
 
 function addMessage(role, author, text) {
   const conversation = activeConversation();
-  if (!conversation || !text.trim()) return;
+  if (!conversation || !text.trim()) return false;
   if (conversation.messages.length >= MAX_MESSAGES_PER_CONVERSATION) {
     copyStatus.textContent = "Dieses Gespräch hat das lokale Nachrichtenlimit erreicht. Bitte starte ein neues.";
-    return;
+    return false;
   }
   const previous = {
     messageCount: conversation.messages.length,
@@ -116,9 +116,10 @@ function addMessage(role, author, text) {
     conversation.updatedAt = previous.updatedAt;
     conversations.sort((a, b) => b.updatedAt - a.updatedAt);
     render();
-    return;
+    return false;
   }
   render();
+  return true;
 }
 
 function element(tag, className, text) {
@@ -226,17 +227,19 @@ document.querySelector("#message-form").addEventListener("submit", (event) => {
   const text = messageInput.value.trim();
   if (!text) return;
   if (!activeConversation()) createConversation();
-  addMessage("user", "Du", text);
-  messageInput.value = "";
-  messageInput.focus();
+  if (addMessage("user", "Du", text)) {
+    messageInput.value = "";
+    messageInput.focus();
+  }
 });
 document.querySelector("#reply-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const text = replyInput.value.trim();
   if (!text) return;
   const provider = replyProvider.value;
-  addMessage(provider === "Notiz" ? "note" : "assistant", provider, text);
-  replyInput.value = "";
+  if (addMessage(provider === "Notiz" ? "note" : "assistant", provider, text)) {
+    replyInput.value = "";
+  }
 });
 document.querySelector("#delete-chat").addEventListener("click", () => {
   const conversation = activeConversation();
