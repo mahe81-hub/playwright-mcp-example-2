@@ -1,9 +1,8 @@
 name: Deploy Cloudflare Worker
 
+# Production deployment is intentionally manual-only.
+# A push or merge to main must never publish without an explicit user action.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
