@@ -1,6 +1,7 @@
 const STORAGE_KEY = "doppelblick-local-v1";
 const MAX_CONVERSATIONS = 50;
 const MAX_MESSAGES_PER_CONVERSATION = 200;
+const MAX_HANDOFF_CHARS = 24000;
 const ALLOWED_ROLES = new Set(["user", "assistant", "note"]);
 
 const listEl = document.querySelector("#conversation-list");
@@ -18,6 +19,10 @@ function safeString(value, maxLength) {
   return typeof value === "string" ? value.slice(0, maxLength) : "";
 }
 
+function safeTimestamp(value) {
+  return Number.isFinite(value) && Math.abs(value) <= 8.64e15 ? value : Date.now();
+}
+
 function loadConversations() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -27,7 +32,7 @@ function loadConversations() {
     ).slice(0, MAX_CONVERSATIONS).map((item) => ({
       id: safeString(item.id, 80),
       title: safeString(item.title, 80) || "Neues Gespräch",
-      updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : Date.now(),
+      updatedAt: safeTimestamp(item.updatedAt),
       messages: item.messages.slice(-MAX_MESSAGES_PER_CONVERSATION).flatMap((message) => {
         if (!message || typeof message !== "object" || !ALLOWED_ROLES.has(message.role)) return [];
         const text = safeString(message.text, 12000);
@@ -37,7 +42,7 @@ function loadConversations() {
           role: message.role,
           author: safeString(message.author, 32) || "Unbekannt",
           text,
-          createdAt: Number.isFinite(message.createdAt) ? message.createdAt : Date.now()
+          createdAt: safeTimestamp(message.createdAt)
         }];
       })
     })).filter((item) => item.id);
@@ -49,8 +54,10 @@ function loadConversations() {
 function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
+    return true;
   } catch {
-    copyStatus.textContent = "Lokaler Speicher ist voll. Bitte Gespräche löschen und erneut versuchen.";
+    copyStatus.textContent = "Speichern fehlgeschlagen. Die Änderung wurde zurückgenommen; bitte lokalen Speicher prüfen.";
+    return false;
   }
 }
 
@@ -59,11 +66,19 @@ function makeId() {
 }
 
 function createConversation() {
+  const previousActiveId = activeId;
   const item = { id: makeId(), title: "Neues Gespräch", updatedAt: Date.now(), messages: [] };
   conversations.unshift(item);
   conversations = conversations.slice(0, MAX_CONVERSATIONS);
   activeId = item.id;
-  persist();
+  if (!persist()) {
+    conversations = conversations.filter((conversation) => conversation.id !== item.id);
+    activeId = previousActiveId && conversations.some((conversation) => conversation.id === previousActiveId)
+      ? previousActiveId
+      : conversations[0]?.id ?? null;
+    render();
+    return;
+  }
   render();
   messageInput.focus();
 }
@@ -83,13 +98,25 @@ function addMessage(role, author, text) {
     copyStatus.textContent = "Dieses Gespräch hat das lokale Nachrichtenlimit erreicht. Bitte starte ein neues.";
     return;
   }
+  const previous = {
+    messageCount: conversation.messages.length,
+    title: conversation.title,
+    updatedAt: conversation.updatedAt
+  };
   conversation.messages.push({ id: makeId(), role, author, text: text.trim(), createdAt: Date.now() });
   if (conversation.messages.length === 1 && role === "user") {
     conversation.title = text.trim().replace(/\s+/g, " ").slice(0, 42) || "Neues Gespräch";
   }
   conversation.updatedAt = Date.now();
   conversations.sort((a, b) => b.updatedAt - a.updatedAt);
-  persist();
+  if (!persist()) {
+    conversation.messages.length = previous.messageCount;
+    conversation.title = previous.title;
+    conversation.updatedAt = previous.updatedAt;
+    conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+    render();
+    return;
+  }
   render();
 }
 
@@ -134,19 +161,46 @@ function render() {
 function buildHandoffText(provider) {
   const conversation = activeConversation();
   if (!conversation) return "";
-  const history = conversation.messages.map((message) =>
-    message.author + ":\n" + message.text
-  ).join("\n\n");
-  return [
+  const intro = [
     "Du bist " + provider + " in einem gemeinsamen, kritisch prüfenden Arbeitsablauf.",
     "Analysiere die Aufgabe eigenständig. Stimme nicht nur aus Höflichkeit zu.",
     "Kennzeichne VERIFIED, INFERRED, UNKNOWN und DISPUTED. Nenne konkrete Belege und offene Fragen.",
-    "Antworte vollständig und knapp. Behaupte keine Tests oder Live-Prüfungen, die du nicht selbst durchgeführt hast.",
+    "Antworte vollständig und knapp. Behaupte keine Tests oder Live-Prüfungen, die du nicht selbst durchgeführt hast."
+  ].join("\n");
+  const footer = "Bitte bearbeite die letzte Nutzeraufgabe.";
+  const historyBudget = Math.max(1000, MAX_HANDOFF_CHARS - intro.length - footer.length - 180);
+  const selected = [];
+  let remaining = historyBudget;
+  let omitted = 0;
+
+  for (let index = conversation.messages.length - 1; index >= 0; index -= 1) {
+    const message = conversation.messages[index];
+    const entry = message.author + ":\n" + message.text;
+    const separatorLength = selected.length ? 2 : 0;
+    if (entry.length + separatorLength <= remaining) {
+      selected.unshift(entry);
+      remaining -= entry.length + separatorLength;
+      continue;
+    }
+    omitted = index + 1;
+    if (selected.length === 0 && remaining > 0) {
+      selected.unshift(entry.slice(-remaining));
+      omitted = index;
+    }
+    break;
+  }
+
+  const history = [
+    omitted ? "[Hinweis: " + omitted + " ältere Nachricht(en) wurden wegen des Übergabelimits ausgelassen.]" : "",
+    ...selected
+  ].filter(Boolean).join("\n\n");
+  return [
+    intro,
     "",
-    "BISHERIGER GESPRÄCHSVERLAUF",
+    "BISHERIGER GESPRÄCHSVERLAUF (maximal " + MAX_HANDOFF_CHARS.toLocaleString("de-DE") + " Zeichen)",
     history,
     "",
-    "Bitte bearbeite die letzte Nutzeraufgabe."
+    footer
   ].join("\n");
 }
 
@@ -186,9 +240,16 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
   const conversation = activeConversation();
   if (!conversation) return;
   if (!window.confirm("Dieses Gespräch und seine lokalen Nachrichten löschen?")) return;
+  const previousConversations = conversations;
+  const previousActiveId = activeId;
   conversations = conversations.filter((item) => item.id !== activeId);
   activeId = conversations[0]?.id ?? null;
-  persist();
+  if (!persist()) {
+    conversations = previousConversations;
+    activeId = previousActiveId;
+    render();
+    return;
+  }
   render();
 });
 document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
