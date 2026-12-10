@@ -17,12 +17,12 @@ The UI must make it obvious which assistant produced each message and whether a 
 
 ## Verified constraints
 
-1. The existing GitHub Actions bridge has successfully made real Anthropic Messages API requests and posted Claude replies into PR discussions. This is an asynchronous mailbox, not a persistent chat session and not a Claude.ai session.
-2. The current bridge is a useful proof of transport, but its 2,000-token output ceiling caused several observed replies to stop at `max_tokens`. Its current GitHub comment interface is not an iPhone chat UI.
+1. A previous GitHub Actions bridge was used as an asynchronous mailbox and made Anthropic Messages API requests; it was not a persistent chat session or a Claude.ai session. That bridge workflow has since been removed from the current `main` branch.
+2. The former bridge had a 2,000-token output ceiling and was not an iPhone chat UI. It is historical context only: the current repository workflows do not call Anthropic or OpenAI model APIs.
 3. The current Cloudflare Worker is a protected Playwright MCP server. It exposes browser tools; it is not itself a model-to-model relay.
 4. OpenAI documents custom MCP connections for ChatGPT Business and Enterprise/Edu on web. This does not provide the required direct custom-MCP connection from this user's ChatGPT Free iPhone app.
 5. ChatGPT and the OpenAI API have separate billing. A standalone app calling an OpenAI model through the API would not automatically use the user's ChatGPT Free allowance. Do not configure or call the OpenAI API without an explicitly approved, already-funded credit source.
-6. Anthropic API calls use the existing prepaid Anthropic balance. The current balance and auto-reload state are not visible to this project. Keep calls minimal; stop if prepaid credits are exhausted. Never enable auto-reload or buy credits.
+6. No Anthropic or OpenAI model API calls are authorized in the current no-new-cost project. The current Anthropic balance and auto-reload state are not visible to this project; do not make test calls or consume credits. Never enable auto-reload or buy credits.
 
 ## Recommended separation of concerns
 
@@ -45,7 +45,7 @@ A fully automatic ChatGPT + Claude app is **not currently achievable under the n
 Therefore, do not fake a ChatGPT API integration or automate the consumer app with browser scripts, cookies, or stored sessions.
 
 The safe MVP can still deliver a real standalone iPhone chat shell and conversation history, with:
-- Claude API integration only when existing prepaid Anthropic credits are available;
+- No Claude API integration in the current no-new-cost MVP; any future provider connection requires a separate verified no-cost path and explicit approval;
 - a clearly labeled manual ChatGPT review/handoff that opens ChatGPT for the user and accepts the returned review;
 - explicit indication that this is a manual handoff, not an automatic model-to-model call.
 
@@ -69,7 +69,7 @@ A fully automatic two-model mode can be added later only if a supported no-cost 
 ### Stage 1 — safety and evidence
 - Complete review of the manual-only deployment PR and keep production untouched.
 - Reconcile project documentation with observed bridge settings and test results.
-- Keep the existing Claude bridge as a bounded experiment, not as the final UI.
+- Treat the former Claude bridge as retired; do not restore or invoke it as part of this prototype.
 
 ### Stage 2 — iPhone UI prototype
 - Create a static, responsive PWA prototype with a local-only conversation history.
@@ -77,9 +77,9 @@ A fully automatic two-model mode can be added later only if a supported no-cost 
 - Validate layout and usability on iPhone Safari before connecting a provider.
 
 ### Stage 3 — one-provider vertical slice
-- Add an authenticated backend and a Claude adapter only after confirming the existing prepaid balance and no-auto-reload setting without exposing secrets.
-- Add per-run budgets, cancellation, error handling, and usage reporting.
-- Test against mocks first; use at most one explicitly bounded live API request when authorized by the user's existing prepaid balance.
+- Do not add a provider backend or Claude adapter while the no-new-cost rule applies.
+- If a genuinely no-cost, supported provider route is later verified, first add budgets, cancellation, error handling, and usage reporting.
+- Use mocks for development; do not make live model API requests under the current authorization.
 
 ### Stage 4 — ChatGPT review path
 - MVP: explicit manual handoff to the ChatGPT app, with copy/paste or a user-controlled share action. Clearly label it as manual.
@@ -97,4 +97,4 @@ A fully automatic two-model mode can be added later only if a supported no-cost 
 
 ## Current decision
 
-Proceed with Stage 2 as a static/local-only iPhone PWA prototype after the deployment-safety change is reviewed. Do not build an automatic OpenAI API adapter, spend new money, or deploy without separate explicit approval.
+Proceed with Stage 2 as a static/local-only iPhone PWA prototype. PR #24 is the hardened successor to PR #23 and does not add model calls or deployment. The former Anthropic bridge is retired on `main`. Do not build provider API adapters, spend money, consume prepaid API credits, or deploy without separate explicit approval.
