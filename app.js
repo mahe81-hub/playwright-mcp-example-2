@@ -32,15 +32,21 @@ function loadConversations() {
     if (!Array.isArray(parsed) || parsed.length > MAX_CONVERSATIONS) {
       throw new Error("Ungültiges Gesprächsformat oder unerwartet viele Gespräche");
     }
+    const conversationIds = new Set();
     for (const item of parsed) {
-      if (!item || typeof item.id !== "string" || !item.id || !Array.isArray(item.messages)
-        || item.messages.length > MAX_MESSAGES_PER_CONVERSATION) {
-        throw new Error("Ungültiger Gesprächseintrag");
+      if (!item || typeof item.id !== "string" || !item.id || item.id.length > 80
+        || conversationIds.has(item.id) || !Array.isArray(item.messages)
+        || item.messages.length > MAX_MESSAGES_PER_CONVERSATION
+        || (typeof item.title === "string" && item.title.length > 80)) {
+        throw new Error("Ungültiger oder doppelter Gesprächseintrag");
       }
+      conversationIds.add(item.id);
       for (const message of item.messages) {
         if (!message || typeof message !== "object" || !ALLOWED_ROLES.has(message.role)
-          || typeof message.text !== "string" || !message.text) {
-          throw new Error("Ungültiger Nachrichteneintrag");
+          || typeof message.text !== "string" || !message.text || message.text.length > 12000
+          || (typeof message.id === "string" && message.id.length > 80)
+          || (typeof message.author === "string" && message.author.length > 32)) {
+          throw new Error("Ungültiger oder zu langer Nachrichteneintrag");
         }
       }
     }
