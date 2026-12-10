@@ -12,6 +12,7 @@ const replyInput = document.querySelector("#reply-input");
 const replyProvider = document.querySelector("#reply-provider");
 const copyStatus = document.querySelector("#copy-status");
 
+let storageLoadError = false;
 let conversations = loadConversations();
 let activeId = conversations[0]?.id ?? null;
 
@@ -25,8 +26,10 @@ function safeTimestamp(value) {
 
 function loadConversations() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    if (!Array.isArray(parsed)) return [];
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error("Ungültiges Speicherformat");
     return parsed.filter((item) =>
       item && typeof item.id === "string" && Array.isArray(item.messages)
     ).slice(0, MAX_CONVERSATIONS).map((item) => ({
@@ -47,11 +50,16 @@ function loadConversations() {
       })
     })).filter((item) => item.id);
   } catch {
+    storageLoadError = true;
     return [];
   }
 }
 
 function persist() {
+  if (storageLoadError) {
+    copyStatus.textContent = "Speicherfehler: Vorhandene lokale Daten werden geschützt und nicht überschrieben. Bitte exportiere oder sichere sie außerhalb dieser App, bevor du den Speicher reparierst.";
+    return false;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
     return true;
@@ -66,6 +74,11 @@ function makeId() {
 }
 
 function createConversation() {
+  if (storageLoadError) {
+    copyStatus.textContent = "Neues Gespräch nicht möglich: Der vorhandene lokale Speicher konnte nicht sicher gelesen werden und wird deshalb nicht überschrieben.";
+    return;
+  }
+  if (conversations.length >= MAX_CONVERSATIONS && !window.confirm("Du hast bereits 50 Gespräche. Wenn du fortfährst, wird das älteste Gespräch aus der App-Liste entfernt. Möchtest du fortfahren?")) return;
   const previousConversations = [...conversations];
   const previousActiveId = activeId;
   const item = { id: makeId(), title: "Neues Gespräch", updatedAt: Date.now(), messages: [] };
@@ -260,8 +273,11 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
 document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
 document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
 
-if (!activeId) createConversation();
+if (!activeId && !storageLoadError) createConversation();
 else render();
+if (storageLoadError) {
+  copyStatus.textContent = "Speicherfehler: Die vorhandenen lokalen Daten konnten nicht gelesen werden. Sie werden nicht automatisch überschrieben. Bitte keine neuen Gespräche anlegen, bevor die Daten gesichert oder geprüft wurden.";
+}
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => {
