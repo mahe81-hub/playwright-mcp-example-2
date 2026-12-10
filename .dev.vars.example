@@ -1,4 +1,0 @@
-# Local development only. Never commit real values.
-GITHUB_CLIENT_ID=your-github-oauth-client-id
-GITHUB_CLIENT_SECRET=your-github-oauth-client-secret
-MCP_RESOURCE=http://localhost:8787/mcp
