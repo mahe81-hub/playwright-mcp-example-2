@@ -29,26 +29,33 @@ function loadConversations() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) throw new Error("Ungültiges Speicherformat");
-    return parsed.filter((item) =>
-      item && typeof item.id === "string" && Array.isArray(item.messages)
-    ).slice(0, MAX_CONVERSATIONS).map((item) => ({
+    if (!Array.isArray(parsed) || parsed.length > MAX_CONVERSATIONS) {
+      throw new Error("Ungültiges Gesprächsformat oder unerwartet viele Gespräche");
+    }
+    for (const item of parsed) {
+      if (!item || typeof item.id !== "string" || !item.id || !Array.isArray(item.messages)
+        || item.messages.length > MAX_MESSAGES_PER_CONVERSATION) {
+        throw new Error("Ungültiger Gesprächseintrag");
+      }
+      for (const message of item.messages) {
+        if (!message || typeof message !== "object" || !ALLOWED_ROLES.has(message.role)
+          || typeof message.text !== "string" || !message.text) {
+          throw new Error("Ungültiger Nachrichteneintrag");
+        }
+      }
+    }
+    return parsed.map((item) => ({
       id: safeString(item.id, 80),
       title: safeString(item.title, 80) || "Neues Gespräch",
       updatedAt: safeTimestamp(item.updatedAt),
-      messages: item.messages.slice(-MAX_MESSAGES_PER_CONVERSATION).flatMap((message) => {
-        if (!message || typeof message !== "object" || !ALLOWED_ROLES.has(message.role)) return [];
-        const text = safeString(message.text, 12000);
-        if (!text) return [];
-        return [{
-          id: safeString(message.id, 80),
-          role: message.role,
-          author: safeString(message.author, 32) || "Unbekannt",
-          text,
-          createdAt: safeTimestamp(message.createdAt)
-        }];
-      })
-    })).filter((item) => item.id);
+      messages: item.messages.map((message) => ({
+        id: safeString(message.id, 80),
+        role: message.role,
+        author: safeString(message.author, 32) || "Unbekannt",
+        text: safeString(message.text, 12000),
+        createdAt: safeTimestamp(message.createdAt)
+      }))
+    }));
   } catch {
     storageLoadError = true;
     return [];
