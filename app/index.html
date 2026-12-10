@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Lokaler Chat-Prototyp für die Zusammenarbeit von ChatGPT und Claude.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Doppelblick – gemeinsamer Chat</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">D</div>
+      <div class="brand-copy">
+        <h1>Doppelblick</h1>
+        <p>ChatGPT + Claude · lokaler Prototyp</p>
+      </div>
+      <span class="local-pill"><span></span> Nur auf diesem Gerät</span>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Gespräche">
+        <div class="sidebar-heading">
+          <h2>Gespräche</h2>
+          <button id="new-chat" class="icon-button" type="button" aria-label="Neues Gespräch" title="Neues Gespräch">＋</button>
+        </div>
+        <div id="conversation-list" class="conversation-list"></div>
+        <p class="privacy-note">Deine Nachrichten werden lokal und unverschlüsselt in diesem Browser gespeichert. Es gibt noch keine KI-Verbindung.</p>
+      </aside>
+
+      <section class="chat-panel" aria-label="Chat">
+        <div class="chat-heading">
+          <div>
+            <p class="eyebrow">DEIN ARBEITSRAUM</p>
+            <h2 id="conversation-title">Neues Gespräch</h2>
+          </div>
+          <button id="delete-chat" class="quiet-button" type="button">Gespräch löschen</button>
+        </div>
+
+        <div id="notice" class="prototype-notice" role="status">
+          <strong>Prototyp – noch keine KI verbunden.</strong>
+          <span>Du kannst Nachrichten lokal sammeln und sie bewusst an ChatGPT oder Claude übergeben. Antworten fügst du anschließend hier ein. Es werden keine API-Aufrufe ausgelöst.</span>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite" aria-label="Nachrichtenverlauf"></div>
+
+        <section class="handoff-panel" aria-label="Manuelle Übergabe">
+          <div class="handoff-copy">
+            <h3>Assistenten einbeziehen</h3>
+            <p>Erst kopieren, dann den gewünschten Dienst öffnen. Die Übergabe ist derzeit bewusst manuell.</p>
+          </div>
+          <div class="handoff-actions">
+            <button id="copy-chatgpt" class="provider-button chatgpt" type="button">Text für ChatGPT kopieren</button>
+            <a class="provider-button chatgpt-link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT öffnen ↗</a>
+            <button id="copy-claude" class="provider-button claude" type="button">Text für Claude kopieren</button>
+            <a class="provider-button claude-link" href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude öffnen ↗</a>
+          </div>
+          <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <form id="message-form" class="composer">
+          <label class="sr-only" for="message-input">Deine Nachricht</label>
+          <textarea id="message-input" rows="2" maxlength="8000" placeholder="Schreibe deine Nachricht …" required></textarea>
+          <div class="composer-footer">
+            <span>Bis zu 8.000 Zeichen · lokal gespeichert</span>
+            <button class="send-button" type="submit">Nachricht hinzufügen <span aria-hidden="true">↑</span></button>
+          </div>
+        </form>
+
+        <form id="reply-form" class="reply-form">
+          <label for="reply-provider">Antwort manuell einfügen</label>
+          <div class="reply-row">
+            <select id="reply-provider" aria-label="Absender der Antwort">
+              <option value="ChatGPT">ChatGPT</option>
+              <option value="Claude">Claude</option>
+              <option value="Notiz">Eigene Notiz</option>
+            </select>
+            <textarea id="reply-input" rows="2" maxlength="12000" placeholder="Antwort hier einfügen …" required></textarea>
+            <button type="submit">Antwort speichern</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
