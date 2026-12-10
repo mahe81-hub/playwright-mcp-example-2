@@ -270,7 +270,7 @@ document.querySelector("#reply-form").addEventListener("submit", (event) => {
 document.querySelector("#delete-chat").addEventListener("click", () => {
   const conversation = activeConversation();
   if (!conversation) return;
-  if (!window.confirm("Dieses Gespräch und seine lokalen Nachrichten löschen?")) return;
+  if (!window.confirm("Dieses Gespräch aus der App-Liste entfernen? Die App aktualisiert ihren lokalen Speicher. Eine sichere physische Löschung aus Browser-Speicher oder Sicherungskopien kann sie nicht garantieren.")) return;
   const previousConversations = conversations;
   const previousActiveId = activeId;
   conversations = conversations.filter((item) => item.id !== activeId);
