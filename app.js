@@ -70,7 +70,7 @@ function loadConversations() {
 
 function persist() {
   if (storageLoadError) {
-    copyStatus.textContent = "Speicherfehler: Vorhandene lokale Daten werden geschützt und nicht überschrieben. Bitte exportiere oder sichere sie außerhalb dieser App, bevor du den Speicher reparierst.";
+    copyStatus.textContent = "Speicherfehler: Vorhandene lokale Daten werden nicht überschrieben. Bitte keine neuen Gespräche anlegen und Safari-Website-Daten nicht löschen, bis der Speicherinhalt gesichert oder geprüft wurde.";
     return false;
   }
   try {
@@ -289,7 +289,7 @@ document.querySelector("#copy-claude").addEventListener("click", () => copyFor("
 if (!activeId && !storageLoadError) createConversation();
 else render();
 if (storageLoadError) {
-  copyStatus.textContent = "Speicherfehler: Die vorhandenen lokalen Daten konnten nicht gelesen werden. Sie werden nicht automatisch überschrieben. Bitte keine neuen Gespräche anlegen, bevor die Daten gesichert oder geprüft wurden.";
+  copyStatus.textContent = "Speicherfehler: Die vorhandenen lokalen Daten konnten nicht gelesen werden und werden nicht überschrieben. Bitte keine neuen Gespräche anlegen und Safari-Website-Daten nicht löschen, bis der Speicherinhalt gesichert oder geprüft wurde.";
 }
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
