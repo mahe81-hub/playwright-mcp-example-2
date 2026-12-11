@@ -1,0 +1,38 @@
+# Doppelblick Recovery v2.4 – isolierter Kandidat
+
+**Status:** Arbeitskandidat, nicht freigegeben, nicht veröffentlicht, nicht produktionsreif.  
+**Branch:** `doppelblick-recovery-v2.4-isolated`  
+**Basis:** `doppelblick-recovery-v2.3-source`  
+**Isolation:** Alle v2.4-Dateien liegen ausschließlich unter `recovery-v2.4/`. Bestehende Projektdateien, PR #26 und Pages-/Produktionsquellen wurden nicht geändert.
+
+## In v2.4 umgesetzte Korrekturen
+
+- **F1 Export:** Wenn localStorage leer ist, aber noch Gesprächsdaten im Arbeitsspeicher existieren, wird eine ausdrücklich als RAM-Notfallkopie gekennzeichnete JSON-Sicherung angeboten. Bei leerem Speicher und leerem Arbeitsspeicher wird keine irreführende leere Sicherung erzeugt. Ungültige Rohdaten werden unverändert als TXT exportiert.
+- **F2 Import:** Bei nicht lesbarem/beschädigtem Bestand weist die Bestätigungsabfrage auf den Fehler hin und nennt die Länge des Rohinhalts. Sie fordert vor dem Ersetzen ausdrücklich zum Export der Rohdaten auf.
+- **F3 Import-Race:** Der Speicher wird unmittelbar nach dem Bestätigungsdialog erneut gelesen und gegen den ursprünglichen Snapshot geprüft. Bei Abweichung wird nicht geschrieben.
+- **F4 Rollback:** Bei fehlgeschlagenem Rücklesetest oder Schreibfehler wird versucht, den vorherigen Rohwert wiederherzustellen und die Wiederherstellung erneut zu verifizieren. Wenn das nicht gelingt, wird ein kritischer Zustand angezeigt und weitere Änderungen werden blockiert.
+- **F7 Dateiobergrenze:** Importdateien über 20 MiB werden vor `file.text()` abgewiesen.
+- **F8 Übergabestatus:** Wenn ein Gespräch nur private Notizen enthält, wird kein irreführender erfolgreicher Übergabetext kopiert.
+- **F9 Übergabelimit:** Der Übergabetext wird zentral in `core.js` aufgebaut und auf die exakte Zeichenobergrenze begrenzt.
+- **F10 Emoji-Titel:** Titel werden anhand von Unicode-Codepoints gekürzt, nicht mitten in einem UTF-16-Surrogatpaar.
+- **F11 echter Pfad:** `app.js` verwendet jetzt `DoppelblickCore.handoffMessages()` und `DoppelblickCore.buildHandoffText()`; die Core-Tests prüfen denselben Filter-/Builder-Code, den die App aufruft.
+- **F12 iPhone-Hinweise:** Meldungen sprechen allgemein vom erneuten Öffnen der App bzw. Neuladen des Tabs; ein realer iOS-PWA-Test bleibt offen.
+- **F13 tote Hilfsfunktionen:** Nicht verwendete Hilfsfunktionen und Konstanten wurden aus der v2.4-App entfernt.
+- **F14 Storage-Events:** Fremde Storage-Events werden nur berücksichtigt, wenn sie zum `localStorage`-Bereich gehören.
+- **Privatsphäre:** Sicherungsexporte weisen darauf hin, dass private Notizen im Klartext enthalten sind und nicht an KI-Dienste gesendet werden sollen.
+- **Service Worker:** v2.4 verwendet einen eigenen Cache-Namensraum, löscht damit keine fremden Doppelblick-Caches und ignoriert Query-Parameter beim Cache-Lookup.
+
+## Bewusste Grenzen / noch offene Risiken
+
+- `localStorage` bietet keine atomare Compare-and-swap-Transaktion. Auch die zweite Prüfung kann ein extrem enges Race-Fenster nicht vollständig beseitigen.
+- Das 20-MiB-Importlimit ist ein Schutz gegen übergroße Dateien; sehr große, aber legitime Sicherungen können damit nicht importiert werden.
+- Ein Backup aus dem Arbeitsspeicher ist ausdrücklich keine Bestätigung, dass der Browser-Speicher intakt ist.
+- Private Notizen sind weiterhin Teil einer vollständigen Sicherung und bleiben dort unverschlüsselt.
+- Kein echter Browser-, Safari-, iPhone- oder PWA-Test wurde hier ausgeführt.
+- Kein echter Zwei-Tab-, Storage-Quota-, Private-Browsing- oder Service-Worker-Update-Test wurde ausgeführt.
+- Keine RuFlo-Funktion wurde verwendet oder verifiziert.
+- Kein Merge, keine PR-Erstellung, kein Deployment, keine Installation, keine API-Aufrufe und keine kostenpflichtigen Aktionen.
+
+## Teststatus
+
+Die Regressionstests in `tests/core.test.js` wurden neu geschrieben/erweitert. Sie sind in diesem Arbeitslauf noch **nicht mit Node ausgeführt** worden. Sie dürfen deshalb nicht als bestanden bezeichnet werden. Vor einer Freigabe müssen sie lokal mit `node --test recovery-v2.4/tests/core.test.js` ausgeführt und der vollständige Browser-/iPhone-Testplan abgearbeitet werden.
