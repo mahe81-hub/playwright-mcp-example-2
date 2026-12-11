@@ -66,3 +66,12 @@ button{cursor:pointer}
 
 /* Mobile: expose the conversation heading and the existing new-chat control. */
 @media(max-width:760px){.sidebar-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.sidebar-heading h2{font-size:13px}.conversation-list{margin-top:0}}
+
+/* Recovery v2.4: touch targets and text controls meet a 44px minimum on phones. */
+@media(max-width:760px){
+  .icon-button,.quiet-button,.provider-button,.send-button,.reply-row button,
+  .conversation-item,.reply-row select{min-height:44px}
+  .icon-button{width:44px;height:44px}
+  .provider-button,.send-button,.reply-row button{font-size:12px}
+  .reply-row textarea{min-height:44px}
+}
