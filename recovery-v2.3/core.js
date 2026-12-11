@@ -19,7 +19,7 @@
       if (!exactKeys(conversation, CONVERSATION_KEYS)
         || typeof conversation.id !== "string" || !conversation.id || conversation.id.length > 80
         || ids.has(conversation.id)
-        || typeof conversation.title !== "string" || !conversation.title || conversation.title.length > 80
+        || typeof conversation.title !== "string" || !conversation.title.trim() || conversation.title.length > 80
         || !validTimestamp(conversation.updatedAt)
         || !Array.isArray(conversation.messages) || conversation.messages.length > 200) {
         return { ok: false, reason: "invalid-conversation" };
