@@ -21,7 +21,7 @@
 - Private Notizen (`role: note`) werden aus Übergabetexten ausgeschlossen; nur die Anzahl wird erwähnt.
 - Bei 50 Gesprächen wird keine automatische Löschung vorgenommen; weitere Anlage wird blockiert.
 - Export des exakten localStorage-Rohwerts; ungültiges JSON wird unverändert als Text exportiert.
-- Wiederherstellung aus einer JSON-Sicherung: strenge Validierung vor dem Import, Konfliktprüfung gegen den aktuellen Speicherstand und ausdrückliche Bestätigung, bevor vorhandene Gespräche ersetzt werden. Die Sicherung wird als Rohtext übernommen.
+- Wiederherstellung aus einer JSON-Sicherung: strenge Validierung vor dem Import, Konfliktprüfung gegen den aktuellen Speicherstand, ausdrückliche Bestätigung vor dem Ersetzen und anschließendes Zurücklesen zur Prüfung des gespeicherten Inhalts. Die Sicherung wird als Rohtext übernommen.
 - Schreibvorgänge prüfen Fehler und vorhandene App-Aktionen rollen fehlgeschlagene Änderungen zurück.
 - Service-Worker-Cache v6 ohne erzwungenes `skipWaiting()` oder `clients.claim()`; nur explizit erlaubte lokale Assets werden abgefangen.
 - CSP in der HTML-Datei enthält `connect-src 'none'`; keine KI-/API-Verbindung. Übergabe bleibt manuelles Copy/Paste.
