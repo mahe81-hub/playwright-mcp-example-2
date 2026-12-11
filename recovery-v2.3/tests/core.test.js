@@ -86,3 +86,32 @@ test("fractional timestamps are rejected", () => {
   const value = fixture(); value[0].updatedAt = 1700000000000.5;
   assert.equal(Core.validateConversations(value).ok, false);
 });
+
+test("empty conversation IDs are rejected", () => {
+  const value = fixture(); value[0].id = "";
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("overlong conversation IDs are rejected", () => {
+  const value = fixture(); value[0].id = "c".repeat(81);
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("overlong conversation titles are rejected", () => {
+  const value = fixture(); value[0].title = "t".repeat(81);
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("empty message IDs are rejected", () => {
+  const value = fixture(); value[0].messages[0].id = "";
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("empty author names are rejected", () => {
+  const value = fixture(); value[0].messages[0].author = "";
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("timestamps beyond the JavaScript date range are rejected", () => {
+  const value = fixture(); value[0].updatedAt = 8640000000000001;
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("a message at the 12000-character limit is accepted", () => {
+  const value = fixture(); value[0].messages[0].text = "x".repeat(12000);
+  assert.equal(Core.validateConversations(value).ok, true);
+});
