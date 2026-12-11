@@ -32,7 +32,7 @@ function loadConversations() {
 function persist() {
   if (storageLoadError || storageConflict) {
     copyStatus.textContent = storageConflict
-      ? "Speicherkonflikt: Ein anderer Tab hat Daten geändert. Bitte diesen Tab neu laden; es wird nichts überschrieben."
+      ? "Speicherkonflikt: Ein anderer Tab hat Daten geändert. Bitte schließe die App vollständig und öffne sie erneut (im Browser alternativ den Tab neu laden); es wird nichts überschrieben."
       : "Speicherfehler: Vorhandene lokale Daten werden nicht überschrieben. Bitte zuerst die Rohdaten sichern oder prüfen.";
     return false;
   }
@@ -40,7 +40,7 @@ function persist() {
     const currentRaw = localStorage.getItem(STORAGE_KEY);
     if (currentRaw !== storageSnapshot) {
       storageConflict = true;
-      copyStatus.textContent = "Speicherkonflikt erkannt. Deine Änderung wurde nicht gespeichert; bitte neu laden und die Daten prüfen.";
+      copyStatus.textContent = "Speicherkonflikt erkannt. Deine Änderung wurde nicht gespeichert; bitte schließe die App vollständig und öffne sie erneut (im Browser alternativ den Tab neu laden) und prüfe dann die Daten.";
       return false;
     }
     const nextRaw = JSON.stringify(conversations);
@@ -307,7 +307,7 @@ importInput.addEventListener("change", async () => {
     }
     if (window.DoppelblickCore.importConflict(currentRaw, storageSnapshot, storageConflict)) {
       storageConflict = true;
-      copyStatus.textContent = "Wiederherstellung blockiert: Der aktuelle Speicher hat sich geändert. Bitte neu laden, bevor du Daten ersetzt.";
+      copyStatus.textContent = "Wiederherstellung blockiert: Der aktuelle Speicher hat sich geändert. Bitte schließe die App vollständig und öffne sie erneut (im Browser alternativ den Tab neu laden), bevor du Daten ersetzt.";
       return;
     }
     const count = parsed.value.length;
@@ -349,7 +349,7 @@ importInput.addEventListener("change", async () => {
         storageConflict = true;
         storageLoadError = !restored;
         copyStatus.textContent = restored
-          ? "Wiederherstellung fehlgeschlagen: Der Rücklesetest stimmte nicht. Der vorherige Speicherstand wurde wiederhergestellt; bitte Tab neu laden."
+          ? "Wiederherstellung fehlgeschlagen: Der Rücklesetest stimmte nicht. Der vorherige Speicherstand wurde wiederhergestellt; bitte schließe die App vollständig und öffne sie erneut (im Browser alternativ den Tab neu laden)."
           : "KRITISCH: Rücklesetest fehlgeschlagen und der vorherige Speicherstand konnte nicht bestätigt wiederhergestellt werden. Bitte keine weiteren Änderungen vornehmen und vorhandene Sicherungen bewahren.";
         return;
       }
