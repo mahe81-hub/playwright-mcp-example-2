@@ -28,7 +28,7 @@
 
 ## Tests und Status
 
-Die 19 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **19 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. Ein zusätzlicher Test deckte einen Fehler auf: reine Leerzeichen als Gesprächstitel wurden zunächst akzeptiert. Die Validierung wurde korrigiert und danach liefen alle 19 Tests erfolgreich. Die lokale Testausführung verwendete Kopien der in diesem Branch hinterlegten Dateien `core.js` und `tests/core.test.js`; sie ist kein Browser- oder Gerätetest.
+Die 26 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **26 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. Zusätzliche Grenzfalltests wurden ergänzt. Ein früherer Test deckte einen Fehler auf: reine Leerzeichen als Gesprächstitel wurden zunächst akzeptiert. Die Validierung wurde korrigiert und danach liefen alle 19 Tests erfolgreich. Die 26 Tests wurden lokal mit den direkt aus diesem Branch abgerufenen Dateien `core.js` und `tests/core.test.js` ausgeführt. Die Testdateien wurden nach dem letzten Testlauf erweitert und erneut ausgeführt; kein Browser- oder Gerätetest.
 
 ## Nicht erledigt / Grenzen
 
