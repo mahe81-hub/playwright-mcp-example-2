@@ -2,10 +2,12 @@
 
 ## Automatisierte Tests
 
-- Testdatei vorhanden: `tests/core.test.js`
+- Testdatei: `tests/core.test.js`
 - Enthält 14 Node.js-Testfälle zu gültigen Daten, beschädigtem JSON, unbekannten Feldern, doppelten IDs, ungültigen Zeitstempeln/Rollen, Größenlimits und Ausschluss privater Notizen.
-- **Ausführung in dieser Arbeitsphase: nicht erfolgt.**
-- Deshalb werden keine bestandenen Tests behauptet.
+- **Ergebnis:** 14 bestanden, 0 fehlgeschlagen.
+- Ausgeführt mit Node.js v22.16.0 über `node --test tests/core.test.js`.
+- `core.js` zusätzlich syntaktisch geprüft mit `node --check core.js`.
+- Die lokale Ausführung verwendete Kopien der aktuellen Branch-Dateien `core.js` und `tests/core.test.js`; kein Browser-/Gerätetest und keine CI-Ausführung.
 
 ## Nicht durchgeführt
 
@@ -14,6 +16,7 @@
 - iOS-Speicherlimits und Private Browsing
 - echte parallele Tabs / Race-Tests
 - Sicherung und Wiederherstellung auf einem Gerät
+- vollständiger Laufzeittest von `app.js`
 
 ## Frühere Testergebnisse
 
