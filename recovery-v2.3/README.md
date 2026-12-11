@@ -29,7 +29,7 @@
 
 ## Tests und Status
 
-Die 26 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **26 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. Zusätzliche Grenzfalltests wurden ergänzt. Ein früherer Test deckte auf, dass reine Leerzeichen als Gesprächstitel akzeptiert wurden; die Validierung wurde korrigiert. Danach wurden alle 26 Tests erfolgreich ausgeführt. Die 26 Tests wurden lokal mit den direkt aus diesem Branch abgerufenen Dateien `core.js` und `tests/core.test.js` ausgeführt. Die Testdateien wurden nach dem letzten Testlauf erweitert und erneut ausgeführt; kein Browser- oder Gerätetest.
+Die 26 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **26 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. `app.js` und `core.js` wurden außerdem aus dem aktuellen Branch-Inhalt syntax-only geparst (ohne Ausführung); alle 16 in `app.js` verwendeten HTML-ID-Selektoren wurden im `index.html` gefunden. Zusätzliche Grenzfalltests wurden ergänzt. Ein früherer Test deckte auf, dass reine Leerzeichen als Gesprächstitel akzeptiert wurden; die Validierung wurde korrigiert. Danach wurden alle 26 Tests erfolgreich ausgeführt. Die 26 Tests wurden lokal mit den direkt aus diesem Branch abgerufenen Dateien `core.js` und `tests/core.test.js` ausgeführt. Die Testdateien wurden nach dem letzten Testlauf erweitert und erneut ausgeführt; kein Browser- oder Gerätetest.
 
 ## Nicht erledigt / Grenzen
 
