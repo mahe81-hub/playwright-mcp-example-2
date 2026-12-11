@@ -6,7 +6,6 @@ Help improve this repository safely and independently. The broader user goal is 
 This repository is a Cloudflare Playwright MCP server. It is not itself a model-to-model relay and does not provide APIs for invoking private ChatGPT or Claude app sessions.
 
 ## ChatGPT ↔ Claude collaboration protocol
-
 Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABORATION.md). Use its pinned-commit workflow, evidence labels, point-by-point challenges, and explicit unresolved-items section. Do not treat GitHub comments as automatic invocation: verify that the other assistant actually received and answered the handoff.
 
 ## Repository
@@ -21,10 +20,10 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 
 ## Hard constraints
 - No deployment or production Cloudflare configuration changes without the user's separate, explicit approval.
-- No API calls or other actions that can create new charges, purchases, subscriptions, or automatic top-ups. The user has explicitly authorized bounded Anthropic API calls using only the already-funded prepaid balance; never enable auto-reload or add credits. If prepaid credits are exhausted, stop.
+- No API calls or other actions that can create new charges, purchases, subscriptions, credits, or automatic top-ups. This is an absolute rule: do not use paid APIs, prepaid API balances, paid model endpoints, or paid credits. Never enable auto-reload or add credits. If an action might incur a cost, stop and ask; prefer only demonstrably free options.
 - Do not start Browser Rendering or live browser tests unless confirmed to be within the user's existing free allowance and incapable of incurring a charge.
 - Never ask the user to paste secrets, tokens, passwords, or credentials into chat or commit them.
-- Never automate Claude.ai or ChatGPT consumer web/mobile interfaces with browser scripts, scraping, session cookies, or stored consumer credentials. Anthropic's Consumer Terms prohibit automated/non-human access to Claude consumer services except via an Anthropic API key or explicit permission; its Claude Code legal guidance prohibits third-party relays using consumer subscription credentials or session tokens.
+- Never automate Claude.ai or ChatGPT consumer web/mobile interfaces with browser scripts, scraping, session cookies, or stored consumer credentials. Do not build a relay that uses consumer subscription credentials or session tokens.
 - Never read, print, or expose secret values. If provider settings cannot be verified without revealing values, report that limitation.
 - Do not change GitHub app installations, OAuth grants, repository permissions, branch protection, rulesets, or other account-level security settings on the user's behalf. These require owner authorization in GitHub.
 - Do not force-push, rewrite history, or change main directly. Make improvements on a separate branch and open a PR.
@@ -43,7 +42,7 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 - Full OAuth consent-to-token runtime integration has not yet been verified end to end.
 - Simultaneous browser sessions from multiple MCP clients remain unverified with the current legacy Playwright package line. Do not upgrade blindly; inspect upstream compatibility and test first.
 - OpenAI's current custom-MCP documentation lists Business and Enterprise/Edu on ChatGPT web; the current ChatGPT Free iPhone app does not support attaching this custom MCP server. Do not spend time trying to bypass this client-side product limitation with Worker changes.
-- The `.github/workflows/claude-bridge.yml` workflow is merged into `main` and provides a bounded GitHub Pull Request comment mailbox that invokes the Anthropic Messages API with the repository secret `ANTHROPIC_API_KEY`. It uses only the user's existing prepaid Console API balance, not Claude Free. The workflow is eligible to run, but cannot make a model call until the owner adds the secret; verify prepaid billing and disabled auto-reload before the first call. Never claim Claude read or answered unless the reply is visible.
+- The former `.github/workflows/claude-bridge.yml` workflow is not present in the current repository. It must not be described as an available or merged collaboration channel. No Anthropic API call, prepaid API balance, or paid model invocation is authorized. Use only a verified free, manual handoff unless the user explicitly changes the absolute no-cost rule.
 
 ## Recommended workflow
 1. Inspect current main, open PRs, workflow runs, source, tests, lockfiles, and relevant official documentation before proposing changes.
