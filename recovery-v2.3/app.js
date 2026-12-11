@@ -302,7 +302,7 @@ document.querySelector("#export-data").addEventListener("click", () => {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   copyStatus.textContent = parsed.ok
     ? "Rohdaten-Sicherung wurde erstellt."
     : "Beschädigte Rohdaten wurden unverändert als Textdatei exportiert.";
