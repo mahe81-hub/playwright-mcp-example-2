@@ -138,7 +138,7 @@ test("storage event conflict flag blocks import even if raw matches", () => {
 test("corrupt import confirmation warns and includes raw character count", () => {
   const text = Core.importConfirmation({storageLoadError:true,storageSnapshot:"bad-data",conversations:[],importCount:1});
   assert.match(text, /beschädigt oder nicht lesbar/i);
-  assert.match(text, /9 Rohzeichen/);
+  assert.match(text, /8 Rohzeichen/);
 });
 test("normal import confirmation reports current conversation count", () => {
   const text = Core.importConfirmation({storageLoadError:false,storageSnapshot:"[]",conversations:fixture(),importCount:2});
