@@ -21,6 +21,7 @@
 - Private Notizen (`role: note`) werden aus Übergabetexten ausgeschlossen; nur die Anzahl wird erwähnt.
 - Bei 50 Gesprächen wird keine automatische Löschung vorgenommen; weitere Anlage wird blockiert.
 - Export des exakten localStorage-Rohwerts; ungültiges JSON wird unverändert als Text exportiert.
+- Wiederherstellung aus einer JSON-Sicherung: strenge Validierung vor dem Import, Konfliktprüfung gegen den aktuellen Speicherstand und ausdrückliche Bestätigung, bevor vorhandene Gespräche ersetzt werden. Die Sicherung wird als Rohtext übernommen.
 - Schreibvorgänge prüfen Fehler und vorhandene App-Aktionen rollen fehlgeschlagene Änderungen zurück.
 - Service-Worker-Cache v6 ohne erzwungenes `skipWaiting()` oder `clients.claim()`; nur explizit erlaubte lokale Assets werden abgefangen.
 - CSP in der HTML-Datei enthält `connect-src 'none'`; keine KI-/API-Verbindung. Übergabe bleibt manuelles Copy/Paste.
@@ -28,13 +29,13 @@
 
 ## Tests und Status
 
-Die 26 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **26 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. Zusätzliche Grenzfalltests wurden ergänzt. Ein früherer Test deckte einen Fehler auf: reine Leerzeichen als Gesprächstitel wurden zunächst akzeptiert. Die Validierung wurde korrigiert und danach liefen alle 19 Tests erfolgreich. Die 26 Tests wurden lokal mit den direkt aus diesem Branch abgerufenen Dateien `core.js` und `tests/core.test.js` ausgeführt. Die Testdateien wurden nach dem letzten Testlauf erweitert und erneut ausgeführt; kein Browser- oder Gerätetest.
+Die 26 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **26 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. Zusätzliche Grenzfalltests wurden ergänzt. Ein früherer Test deckte auf, dass reine Leerzeichen als Gesprächstitel akzeptiert wurden; die Validierung wurde korrigiert. Danach wurden alle 26 Tests erfolgreich ausgeführt. Die 26 Tests wurden lokal mit den direkt aus diesem Branch abgerufenen Dateien `core.js` und `tests/core.test.js` ausgeführt. Die Testdateien wurden nach dem letzten Testlauf erweitert und erneut ausgeführt; kein Browser- oder Gerätetest.
 
 ## Nicht erledigt / Grenzen
 
 - Kein echter iPhone-Safari-/WebKit-End-to-End-Test.
 - Keine reale Prüfung von iOS-Speicherlimits, Private Browsing oder parallelen Tabs.
-- Kein Test der Wiederherstellung aus einer Sicherungsdatei.
+- Die Wiederherstellungsfunktion ist implementiert, aber ihr Datei-Auswahl- und Schreibablauf wurde noch nicht im Browser bzw. auf iPhone Safari getestet.
 - `app.js` wurde nicht durch einen Browserlauf getestet.
 - Der localStorage-Vergleich vor dem Schreiben verhindert viele Konflikte, kann aber ein extrem enges Race-Fenster ohne atomare Browser-Transaktion nicht vollständig ausschließen.
 - localStorage ist unverschlüsselt; keine sensiblen Inhalte speichern.
