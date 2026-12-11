@@ -65,3 +65,24 @@ test("private notes are excluded from handoff", () => {
   assert.equal(result.privateNoteCount, 1);
   assert.equal(result.messages.some(m => m.text === "Privat"), false);
 });
+
+test("empty conversation titles are rejected", () => {
+  const value = fixture(); value[0].title = " ";
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("blank message text is rejected", () => {
+  const value = fixture(); value[0].messages[0].text = "   ";
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("overlong author names are rejected", () => {
+  const value = fixture(); value[0].messages[0].author = "a".repeat(33);
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("negative timestamps are rejected", () => {
+  const value = fixture(); value[0].messages[0].createdAt = -1;
+  assert.equal(Core.validateConversations(value).ok, false);
+});
+test("fractional timestamps are rejected", () => {
+  const value = fixture(); value[0].updatedAt = 1700000000000.5;
+  assert.equal(Core.validateConversations(value).ok, false);
+});
