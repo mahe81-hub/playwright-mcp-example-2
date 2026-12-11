@@ -16,7 +16,7 @@
 - **F9 Übergabelimit:** Der Übergabetext wird zentral in `core.js` aufgebaut und auf die exakte Zeichenobergrenze begrenzt.
 - **F10 Emoji-Titel:** Titel werden anhand von Unicode-Codepoints gekürzt, nicht mitten in einem UTF-16-Surrogatpaar.
 - **F11 echter Pfad:** `app.js` verwendet jetzt `DoppelblickCore.handoffMessages()` und `DoppelblickCore.buildHandoffText()`; die Core-Tests prüfen denselben Filter-/Builder-Code, den die App aufruft.
-- **F12 iPhone-Hinweise:** Meldungen sprechen allgemein vom erneuten Öffnen der App bzw. Neuladen des Tabs; ein realer iOS-PWA-Test bleibt offen.
+- **F12 iPhone-Hinweise:** Konfliktmeldungen nennen das vollständige Schließen und erneute Öffnen der Home-Screen-App; im Browser wird alternativ das Neuladen des Tabs genannt. Ein realer iOS-PWA-Test bleibt offen.
 - **F13 tote Hilfsfunktionen:** Nicht verwendete Hilfsfunktionen und Konstanten wurden aus der v2.4-App entfernt.
 - **F14 Storage-Events:** Fremde Storage-Events werden nur berücksichtigt, wenn sie zum `localStorage`-Bereich gehören.
 - **Privatsphäre:** Sicherungsexporte weisen darauf hin, dass private Notizen im Klartext enthalten sind und nicht an KI-Dienste gesendet werden sollen.
