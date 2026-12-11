@@ -199,7 +199,7 @@ function buildHandoffText(provider) {
       remaining -= entry.length + separatorLength;
       continue;
     }
-    omitted = index + 1;
+    omitted = conversation.messages.slice(0, index + 1).filter((item) => item.role !== "note").length;
     if (selected.length === 0 && remaining > 0) {
       const authorPrefix = message.author + ":\n";
       const textBudget = Math.max(0, remaining - authorPrefix.length);
@@ -239,7 +239,7 @@ async function copyFor(provider) {
 }
 
 window.addEventListener("storage", (event) => {
-  if (event.key === STORAGE_KEY) {
+  if (event.key === STORAGE_KEY || event.key === null) {
     storageConflict = true;
     copyStatus.textContent = "Ein anderer Tab hat den lokalen Speicher geändert. Bitte lade diesen Tab neu, bevor du weiterarbeitest.";
   }
