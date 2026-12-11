@@ -1,9 +1,9 @@
 # Testprotokoll – Doppelblick Recovery v2.3
 
 **Laufzeit:** Node.js v22.16.0  
-**Ergebnis:** 18 bestanden, 0 fehlgeschlagen.
+**Historisch dokumentiertes Ergebnis:** 18 bestanden, 0 fehlgeschlagen.
 
-Abgedeckte Bereiche:
+Abgedeckte Bereiche laut vorherigem Arbeitsbericht:
 - Datenvalidierung und unveränderte Erhaltung gültiger Datensätze
 - Beschädigtes JSON, unbekannte Felder und ungültige Zeitstempel/Typen
 - Doppelte IDs, Rollen- und Textvalidierung
@@ -17,10 +17,14 @@ Abgedeckte Bereiche:
 - Vergleich vor dem Schreiben / Konflikterkennung
 - Rollback bei Quota-Fehler
 
-Zusätzliche Prüfungen:
+Zusätzliche Prüfungen laut vorherigem Arbeitsbericht:
 - `node --check app.js`, `node --check core.js`, `node --check sw.js`: bestanden
 - HTMLParser-Strukturprüfung: bestanden
 - ZIP-Integritätsprüfung (`unzip -t`): bestanden
 - Statischer Scan von app.js/core.js: keine Treffer für XMLHttpRequest, WebSocket, eval, innerHTML oder fetch.
 
 Nicht durchgeführt: iPhone-Safari/WebKit-E2E, reale iOS-Speicherlimits, Private Browsing, reale parallele Tabs, Backup-Import/Wiederherstellung.
+
+## Reproduzierbarkeit – wichtige Einschränkung
+
+Diese Datei ist ein historischer Prüfbericht. Die v2.3-Quell- und Testdateien sind in diesem GitHub-Branch nicht enthalten. Die genannten Resultate können daher aus diesem Branch allein nicht erneut ausgeführt oder unabhängig reproduziert werden. Der frühere lokale ZIP-Stand ist in der aktuellen Arbeitsumgebung nicht verfügbar und wurde nicht erneut hochgeladen.
