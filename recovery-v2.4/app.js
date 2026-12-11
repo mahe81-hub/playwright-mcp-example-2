@@ -201,7 +201,7 @@ window.addEventListener("storage", (event) => {
   if (event.storageArea !== localStorage) return;
   if (event.key === STORAGE_KEY || event.key === null) {
     storageConflict = true;
-    copyStatus.textContent = "Ein anderer Tab hat den lokalen Speicher geändert. Bitte lade diesen Tab neu, bevor du weiterarbeitest.";
+    copyStatus.textContent = "Ein anderer Tab hat den lokalen Speicher geändert. Bitte schließe die App vollständig und öffne sie erneut (im Browser alternativ den Tab neu laden), bevor du weiterarbeitest.";
   }
 });
 
