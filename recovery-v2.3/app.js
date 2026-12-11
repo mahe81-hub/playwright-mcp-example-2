@@ -309,6 +309,60 @@ document.querySelector("#export-data").addEventListener("click", () => {
 });
 
 
+const importInput = document.querySelector("#import-data");
+document.querySelector("#import-data-button").addEventListener("click", () => importInput.click());
+importInput.addEventListener("change", async () => {
+  const file = importInput.files?.[0];
+  if (!file) return;
+  try {
+    const raw = await file.text();
+    const parsed = window.DoppelblickCore.parseStored(raw);
+    if (!parsed.ok) {
+      copyStatus.textContent = "Wiederherstellung abgebrochen: Die Datei enthält keine gültige Doppelblick-Sicherung.";
+      return;
+    }
+    if (storageConflict) {
+      copyStatus.textContent = "Wiederherstellung blockiert: Ein anderer Tab hat den Speicher geändert. Bitte diesen Tab neu laden und erneut prüfen.";
+      return;
+    }
+    let currentRaw;
+    try {
+      currentRaw = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      copyStatus.textContent = "Wiederherstellung fehlgeschlagen: Der aktuelle lokale Speicher kann nicht gelesen werden.";
+      return;
+    }
+    if (currentRaw !== storageSnapshot) {
+      storageConflict = true;
+      copyStatus.textContent = "Wiederherstellung blockiert: Der aktuelle Speicher hat sich geändert. Bitte neu laden, bevor du Daten ersetzt.";
+      return;
+    }
+    const count = parsed.value.length;
+    if (!window.confirm("Diese Sicherung ersetzt alle derzeit in Doppelblick gespeicherten Gespräche (" + conversations.length + "). Importiert werden " + count + " Gespräche. Vorher über „Daten sichern“ eine Kopie des aktuellen Standes erstellen. Fortfahren?")) {
+      copyStatus.textContent = "Wiederherstellung abgebrochen. Die vorhandenen Daten bleiben unverändert.";
+      return;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, raw);
+    } catch {
+      copyStatus.textContent = "Wiederherstellung fehlgeschlagen: Der Browser konnte die Sicherung nicht speichern. Vorhandene Daten wurden nicht absichtlich verändert.";
+      return;
+    }
+    storageSnapshot = raw;
+    conversations = parsed.value;
+    activeId = conversations[0]?.id ?? null;
+    storageLoadError = false;
+    storageConflict = false;
+    render();
+    copyStatus.textContent = "Wiederherstellung abgeschlossen: " + count + " Gespräch(e) geladen.";
+  } catch {
+    copyStatus.textContent = "Die Sicherungsdatei konnte nicht gelesen werden.";
+  } finally {
+    importInput.value = "";
+  }
+});
+
+
 if (!activeId && !storageLoadError) createConversation();
 else render();
 if (storageLoadError) {
