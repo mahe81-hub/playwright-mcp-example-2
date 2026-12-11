@@ -344,8 +344,13 @@ importInput.addEventListener("change", async () => {
     }
     try {
       localStorage.setItem(STORAGE_KEY, raw);
+      if (localStorage.getItem(STORAGE_KEY) !== raw) {
+        storageConflict = true;
+        copyStatus.textContent = "Wiederherstellung nicht bestätigt: Der gespeicherte Inhalt stimmt nicht mit der Sicherungsdatei überein. Bitte neu laden und den Speicher prüfen.";
+        return;
+      }
     } catch {
-      copyStatus.textContent = "Wiederherstellung fehlgeschlagen: Der Browser konnte die Sicherung nicht speichern. Vorhandene Daten wurden nicht absichtlich verändert.";
+      copyStatus.textContent = "Wiederherstellung fehlgeschlagen: Der Browser konnte die Sicherung nicht sicher speichern und zurücklesen.";
       return;
     }
     storageSnapshot = raw;
