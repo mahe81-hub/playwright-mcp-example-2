@@ -37,3 +37,8 @@ test("storage events are restricted to the localStorage area", () => {
 test("iPhone conflict guidance includes closing and reopening the installed app", () => {
   assert.match(app, /schließe die App vollständig und öffne sie erneut/i);
 });
+
+test("mobile stylesheet sets 44px minimum touch targets", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  assert.match(css, /min-height:44px/);
+});
