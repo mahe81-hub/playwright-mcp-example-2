@@ -27,13 +27,14 @@
 
 ## Tests und Status
 
-Eine reproduzierbare Node-Testdatei für die Kernvalidierung liegt unter `tests/core.test.js` (14 Testfälle). **Die Tests wurden in dieser GitHub-Umgebung noch nicht ausgeführt.** Der zuvor berichtete Wert „18 bestanden“ bezog sich auf einen früheren lokalen Paketstand und wird hier nicht als aktuelle Bestätigung ausgegeben.
+Die 14 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **14 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. Die lokale Testausführung verwendete Kopien der in diesem Branch hinterlegten Dateien `core.js` und `tests/core.test.js`; sie ist kein Browser- oder Gerätetest.
 
 ## Nicht erledigt / Grenzen
 
 - Kein echter iPhone-Safari-/WebKit-End-to-End-Test.
 - Keine reale Prüfung von iOS-Speicherlimits, Private Browsing oder parallelen Tabs.
 - Kein Test der Wiederherstellung aus einer Sicherungsdatei.
+- `app.js` wurde nicht durch einen Browserlauf getestet.
 - Der localStorage-Vergleich vor dem Schreiben verhindert viele Konflikte, kann aber ein extrem enges Race-Fenster ohne atomare Browser-Transaktion nicht vollständig ausschließen.
 - localStorage ist unverschlüsselt; keine sensiblen Inhalte speichern.
 - Kein Merge, kein Deployment, keine Produktionsfreigabe.
