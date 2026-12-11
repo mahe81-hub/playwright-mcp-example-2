@@ -24,10 +24,11 @@
 - Schreibvorgänge prüfen Fehler und vorhandene App-Aktionen rollen fehlgeschlagene Änderungen zurück.
 - Service-Worker-Cache v6 ohne erzwungenes `skipWaiting()` oder `clients.claim()`; nur explizit erlaubte lokale Assets werden abgefangen.
 - CSP in der HTML-Datei enthält `connect-src 'none'`; keine KI-/API-Verbindung. Übergabe bleibt manuelles Copy/Paste.
+- Leere bzw. nur aus Leerzeichen bestehende Gesprächstitel werden als ungültige gespeicherte Daten abgewiesen.
 
 ## Tests und Status
 
-Die 14 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **14 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. Die lokale Testausführung verwendete Kopien der in diesem Branch hinterlegten Dateien `core.js` und `tests/core.test.js`; sie ist kein Browser- oder Gerätetest.
+Die 19 Tests aus `tests/core.test.js` wurden lokal mit Node.js v22.16.0 ausgeführt: **19 bestanden, 0 fehlgeschlagen** (`node --test tests/core.test.js`). Zusätzlich wurde `core.js` mit `node --check core.js` syntaktisch geprüft. Ein zusätzlicher Test deckte einen Fehler auf: reine Leerzeichen als Gesprächstitel wurden zunächst akzeptiert. Die Validierung wurde korrigiert und danach liefen alle 19 Tests erfolgreich. Die lokale Testausführung verwendete Kopien der in diesem Branch hinterlegten Dateien `core.js` und `tests/core.test.js`; sie ist kein Browser- oder Gerätetest.
 
 ## Nicht erledigt / Grenzen
 
