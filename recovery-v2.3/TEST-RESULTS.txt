@@ -7,7 +7,7 @@
 - **Ergebnis:** 26 bestanden, 0 fehlgeschlagen.
 - Ausgeführt mit Node.js v22.16.0 über `node --test tests/core.test.js`.
 - `core.js` zusätzlich syntaktisch geprüft mit `node --check core.js`.
-- Ein zusätzlicher Test fand, dass ein Gesprächstitel aus Leerzeichen zunächst akzeptiert wurde. `core.js` wurde korrigiert; anschließend liefen alle 19 Tests erfolgreich.
+- Ein Test fand, dass ein Gesprächstitel aus Leerzeichen zunächst akzeptiert wurde. `core.js` wurde korrigiert; danach wurden alle 26 Tests erfolgreich ausgeführt.
 - Die 26 Tests wurden lokal mit den direkt aus diesem Branch abgerufenen Dateien `core.js` und `tests/core.test.js` ausgeführt; kein Browser-/Gerätetest und keine CI-Ausführung.
 
 ## Nicht durchgeführt
@@ -16,7 +16,7 @@
 - iPhone Safari / WebKit
 - iOS-Speicherlimits und Private Browsing
 - echte parallele Tabs / Race-Tests
-- Sicherung und Wiederherstellung auf einem Gerät
+- Wiederherstellung über die neue Datei-Auswahl im Browser / auf iPhone Safari
 - vollständiger Laufzeittest von `app.js`
 
 ## Frühere Testergebnisse
