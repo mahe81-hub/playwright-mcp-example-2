@@ -6,6 +6,7 @@ Help improve this repository safely and independently. The broader user goal is 
 This repository is a Cloudflare Playwright MCP server. It is not itself a model-to-model relay and does not provide APIs for invoking private ChatGPT or Claude app sessions.
 
 ## ChatGPT ↔ Claude collaboration protocol
+
 Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABORATION.md). Use its pinned-commit workflow, evidence labels, point-by-point challenges, and explicit unresolved-items section. Do not treat GitHub comments as automatic invocation: verify that the other assistant actually received and answered the handoff.
 
 ## Repository
