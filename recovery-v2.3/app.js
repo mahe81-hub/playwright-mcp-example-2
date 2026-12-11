@@ -283,6 +283,31 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
 });
 document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
 document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
+document.querySelector("#export-data").addEventListener("click", () => {
+  let raw;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    copyStatus.textContent = "Der lokale Speicher konnte nicht gelesen werden; Export nicht möglich.";
+    return;
+  }
+  if (raw === null) raw = "[]";
+  const parsed = window.DoppelblickCore.parseStored(raw);
+  const extension = parsed.ok ? "json" : "txt";
+  const blob = new Blob([raw], { type: parsed.ok ? "application/json;charset=utf-8" : "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "doppelblick-sicherung-" + new Date().toISOString().slice(0, 10) + "." + extension;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  copyStatus.textContent = parsed.ok
+    ? "Rohdaten-Sicherung wurde erstellt."
+    : "Beschädigte Rohdaten wurden unverändert als Textdatei exportiert.";
+});
+
 
 if (!activeId && !storageLoadError) createConversation();
 else render();
