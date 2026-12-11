@@ -7,6 +7,7 @@
 - **Ergebnis:** 26 bestanden, 0 fehlgeschlagen.
 - Ausgeführt mit Node.js v22.16.0 über `node --test tests/core.test.js`.
 - `core.js` zusätzlich syntaktisch geprüft mit `node --check core.js`.
+- `app.js` und `core.js` zusätzlich syntax-only geparst (ohne Ausführung); alle 16 in `app.js` verwendeten HTML-ID-Selektoren sind in `index.html` vorhanden.
 - Ein Test fand, dass ein Gesprächstitel aus Leerzeichen zunächst akzeptiert wurde. `core.js` wurde korrigiert; danach wurden alle 26 Tests erfolgreich ausgeführt.
 - Die 26 Tests wurden lokal mit den direkt aus diesem Branch abgerufenen Dateien `core.js` und `tests/core.test.js` ausgeführt; kein Browser-/Gerätetest und keine CI-Ausführung.
 
