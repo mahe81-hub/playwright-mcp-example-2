@@ -251,6 +251,6 @@ test("duplicate keys followed by an invalid scalar inside an array are classifie
 });
 test("valid JSON number forms remain accepted by the scanner", () => {
   for (const token of ["0", "-0", "12", "-12", "1.25", "1e3", "-2.5E-2"]) {
-    assert.deepEqual(Core.parseStored('{"x":' + token + '}'), {ok:false,reason:"invalid-conversation"});
+    assert.deepEqual(Core.parseStored('{"n":' + token + ',"a":1,"a":2}'), {ok:false,reason:"duplicate-json-key"});
   }
 });
