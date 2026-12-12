@@ -227,3 +227,16 @@ test("brackets and duplicate-looking text inside strings do not affect nesting",
   const raw = JSON.stringify([{id:"c",title:"T",updatedAt:1700000000000,messages:[{id:"m",role:"user",author:"A",text:'[[[[ {"x":1,"x":2}',createdAt:1700000000000}]}]);
   assert.equal(Core.parseStored(raw).ok, true);
 });
+
+test("scanner accepts 63 simultaneously open containers", () => {
+  const raw = "[" + nestedObjects(61, '{"x":1}') + "]";
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"invalid-conversation"});
+});
+test("scanner rejects 66 simultaneously open containers", () => {
+  const raw = "[" + nestedObjects(64, '{"x":1}') + "]";
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"invalid-json"});
+});
+test("mixed object and array nesting is counted toward the same depth limit", () => {
+  const raw = "[" + '{"x":'.repeat(30) + "[".repeat(32) + "0" + "]".repeat(32) + "}".repeat(30) + "]";
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"invalid-conversation"});
+});
