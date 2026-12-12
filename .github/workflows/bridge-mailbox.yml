@@ -1,4 +1,4 @@
-name: Doppelblick mailbox core tests
+name: Doppelblick core tests
 
 on:
   push:
@@ -6,19 +6,23 @@ on:
       - doppelblick-mailbox-core
     paths:
       - "src/bridge-mailbox.ts"
+      - "src/consensus-engine.ts"
       - "tests/bridge-mailbox.test.mjs"
+      - "tests/consensus-engine.test.mjs"
       - ".github/workflows/bridge-mailbox.yml"
   pull_request:
     paths:
       - "src/bridge-mailbox.ts"
+      - "src/consensus-engine.ts"
       - "tests/bridge-mailbox.test.mjs"
+      - "tests/consensus-engine.test.mjs"
       - ".github/workflows/bridge-mailbox.yml"
 
 permissions:
   contents: read
 
 jobs:
-  mailbox-tests:
+  core-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -27,5 +31,5 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22.18.0"
-      - name: Run mailbox regression tests
-        run: node --experimental-strip-types --test tests/bridge-mailbox.test.mjs
+      - name: Run Doppelblick mailbox and reasoning regression tests
+        run: node --experimental-strip-types --test tests/bridge-mailbox.test.mjs tests/consensus-engine.test.mjs
