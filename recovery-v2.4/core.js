@@ -42,10 +42,85 @@
     }
     return { ok: true, value };
   }
+
+  // JSON.parse silently accepts duplicate object keys and keeps only the last value.
+  // Scan the JSON structure first so a backup with ambiguous keys is rejected, not normalized.
+  function hasDuplicateJsonKeys(raw) {
+    let index = 0;
+    function whitespace() {
+      while (index < raw.length && /\\s/.test(raw[index])) index++;
+    }
+    function stringToken() {
+      const start = index;
+      if (raw[index] !== '"') throw new Error("expected-string");
+      index++;
+      while (index < raw.length) {
+        const char = raw[index++];
+        if (char === '"') return JSON.parse(raw.slice(start, index));
+        if (char === "\\\\") {
+          if (index >= raw.length) throw new Error("invalid-escape");
+          index++;
+        } else if (char.charCodeAt(0) < 0x20) {
+          throw new Error("invalid-string");
+        }
+      }
+      throw new Error("unterminated-string");
+    }
+    function value() {
+      whitespace();
+      const char = raw[index];
+      if (char === "{") {
+        index++;
+        whitespace();
+        const keys = new Set();
+        if (raw[index] === "}") { index++; return; }
+        while (index < raw.length) {
+          whitespace();
+          const key = stringToken();
+          if (keys.has(key)) throw new Error("duplicate-key");
+          keys.add(key);
+          whitespace();
+          if (raw[index++] !== ":") throw new Error("expected-colon");
+          value();
+          whitespace();
+          const separator = raw[index++];
+          if (separator === "}") return;
+          if (separator !== ",") throw new Error("expected-object-separator");
+        }
+        throw new Error("unterminated-object");
+      }
+      if (char === "[") {
+        index++;
+        whitespace();
+        if (raw[index] === "]") { index++; return; }
+        while (index < raw.length) {
+          value();
+          whitespace();
+          const separator = raw[index++];
+          if (separator === "]") return;
+          if (separator !== ",") throw new Error("expected-array-separator");
+        }
+        throw new Error("unterminated-array");
+      }
+      if (char === '"') { stringToken(); return; }
+      const start = index;
+      while (index < raw.length && !/[\\s,\\]}]/.test(raw[index])) index++;
+      if (start === index) throw new Error("invalid-value");
+    }
+    try {
+      value();
+      whitespace();
+      return index !== raw.length;
+    } catch (error) {
+      return error.message === "duplicate-key";
+    }
+  }
+
   function parseStored(raw) {
     if (raw === null) return { ok: true, value: [] };
     if (typeof raw !== "string") return { ok: false, reason: "invalid-raw" };
     try {
+      if (hasDuplicateJsonKeys(raw)) return { ok: false, reason: "duplicate-json-key" };
       return validateConversations(JSON.parse(raw));
     } catch {
       return { ok: false, reason: "invalid-json" };
@@ -63,13 +138,13 @@
       "Analysiere die Aufgabe eigenständig. Stimme nicht nur aus Höflichkeit zu.",
       "Kennzeichne VERIFIED, INFERRED, UNKNOWN und DISPUTED. Nenne konkrete Belege und offene Fragen.",
       "Antworte vollständig und knapp. Behaupte keine Tests oder Live-Prüfungen, die du nicht selbst durchgeführt hast."
-    ].join("\n");
+    ].join("\\n");
     const footer = "Bitte bearbeite die letzte Nutzeraufgabe.";
     const { messages, privateNoteCount } = handoffMessages(conversation.messages);
-    const prefix = intro + "\n\nBISHERIGER GESPRÄCHSVERLAUF\n";
+    const prefix = intro + "\\n\\nBISHERIGER GESPRÄCHSVERLAUF\\n";
     const noteLine = privateNoteCount
-      ? "[Hinweis: " + privateNoteCount + " private Notiz(en) wurden bewusst nicht übergeben.]\n\n" : "";
-    const suffix = "\n\n" + footer;
+      ? "[Hinweis: " + privateNoteCount + " private Notiz(en) wurden bewusst nicht übergeben.]\\n\\n" : "";
+    const suffix = "\\n\\n" + footer;
     const fixedLength = prefix.length + noteLine.length + suffix.length;
     if (fixedLength >= maxChars) return (prefix + noteLine + suffix).slice(0, maxChars);
     const budget = maxChars - fixedLength;
@@ -77,8 +152,8 @@
     let used = 0;
     let omitted = 0;
     for (let i = messages.length - 1; i >= 0; i--) {
-      const entry = messages[i].author + ":\n" + messages[i].text;
-      const separator = entries.length ? "\n\n" : "";
+      const entry = messages[i].author + ":\\n" + messages[i].text;
+      const separator = entries.length ? "\\n\\n" : "";
       if (used + separator.length + entry.length <= budget) {
         entries.unshift(entry);
         used += separator.length + entry.length;
@@ -87,11 +162,11 @@
         break;
       }
     }
-    let history = entries.join("\n\n");
+    let history = entries.join("\\n\\n");
     if (omitted) {
       const marker = "[Hinweis: " + omitted + " ältere Nachricht(en) wurden wegen des Übergabelimits ausgelassen.]";
       if (marker.length + (history ? 2 : 0) <= budget - history.length) {
-        history = marker + (history ? "\n\n" + history : "");
+        history = marker + (history ? "\\n\\n" + history : "");
       }
     }
     let result = prefix + noteLine + history + suffix;
