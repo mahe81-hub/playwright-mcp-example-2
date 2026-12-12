@@ -57,17 +57,17 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 - Schlüssel werden nach JSON-Escape-Dekodierung verglichen. Getrennte Geschwisterobjekte dürfen denselben Schlüssel verwenden.
 - Der Scanner validiert JSON-Skalartokens (insbesondere Zahlen, `true`, `false`, `null`) vor der Duplikatklassifikation. Damit wird ein zuvor gefundener doppelter Schlüssel nicht fälschlich als solcher gemeldet, wenn später ein ungültiger Skalar folgt.
 - Importdateien werden mit fataler UTF-8-Dekodierung gelesen. Ungültige Bytefolgen werden nicht stillschweigend durch Ersatzzeichen umgewandelt.
-- Bei normalen Speicherungen wird der geschriebene Rohwert jetzt zurückgelesen und bytegenau verglichen. Bei Abweichung oder Lesefehler wird der vorherige Rohwert über die geprüfte Rollback-Funktion wiederhergestellt; bei unbestätigter Wiederherstellung wird ein kritischer Zustand angezeigt.\n- Bei einem fehlgeschlagenen Restore wird vor einem Rollback-Schreibversuch zuerst geprüft, ob der vorherige Rohwert bereits unverändert vorhanden ist. Das vermeidet einen unnötigen Schreibversuch, etwa nach einem Quota-Fehler.
+- Vor dem Backup-Export erscheint eine ausdrückliche Klartextwarnung; nach dem Download wird nur der Start des Exports gemeldet und der Nutzer muss die tatsächliche Speicherung prüfen.\n- Bei normalen Speicherungen wird der geschriebene Rohwert jetzt zurückgelesen und bytegenau verglichen. Bei Abweichung oder Lesefehler wird der vorherige Rohwert über die geprüfte Rollback-Funktion wiederhergestellt; bei unbestätigter Wiederherstellung wird ein kritischer Zustand angezeigt.\n- Bei einem fehlgeschlagenen Restore wird vor einem Rollback-Schreibversuch zuerst geprüft, ob der vorherige Rohwert bereits unverändert vorhanden ist. Das vermeidet einen unnötigen Schreibversuch, etwa nach einem Quota-Fehler.
 - Die Rollback-Verifikation liegt als Core-Funktion vor und ist mit Storage-Mocks getestet: unveränderter Altwert ohne Schreibzugriff, Wiederherstellung eines geänderten Werts, Entfernung bei zuvor fehlendem Schlüssel sowie Lese-/Schreibfehler.
 - Zusätzlich erkennen Tests auch Storage-Implementierungen, die Schreib- oder Löschoperationen stillschweigend nicht ausführen; der Rollback wird dann nicht fälschlich als erfolgreich gemeldet.
 - Die Meta-CSP steht jetzt direkt nach der Zeichensatzdeklaration; Form-Übermittlungen sind gesperrt und Worker/Manifest sind auf dieselbe Herkunft begrenzt.
 
 ### Prüfstand des Review-Zweigs
 
-- 66 Core-Testfälle und 14 App-Vertragstests wurden auf dem Integrationszweig mit dem nativen Node-22-Testlauf in GitHub Actions ausgeführt: **80 bestanden, 0 fehlgeschlagen**.
+- 66 Core-Testfälle und 15 App-Vertragstests wurden auf dem Integrationszweig mit dem nativen Node-22-Testlauf in GitHub Actions ausgeführt: **81 bestanden, 0 fehlgeschlagen**.
 - Zusätzlich wurden `app.js` und `sw.js` syntaktisch geparst: **2 bestanden**.
 - Ergänzend: 12.000 deterministische Mutationsfälle gegen `parseStored`: **0 Ausnahmen, 0 fälschlich als Duplikat klassifizierte ungültige JSON-Texte, 0 ungültige Texte angenommen**. Ein zusätzlicher Test mit 100.000 Verschachtelungsebenen wurde kontrolliert als `invalid-json` abgewiesen.
-- Der native Node-Testlauf ist durch GitHub Actions für Commit `5616ce275804f46111bb5aec5cba464bb604a1ad` bestätigt. Dependency-Audit, Type-Check, Worker-Build, MCP-Sicherheitstests und Recovery-Tests waren erfolgreich. CodeQL-Analyse dieses Commits läuft noch.
+- Der native Node-Testlauf ist durch GitHub Actions für Commit `9f464994d2eaae0165d4ad01ff70a7e2e00ab714` bestätigt. Dependency-Audit, Type-Check, Worker-Build, MCP-Sicherheitstests und Recovery-Tests waren erfolgreich. CodeQL-Analyse wird für den aktuellen PR-Commit ausgeführt; den Live-Status zeigt der PR-Check.
 - Reale Browser-, Safari-, iPhone-, PWA-, Quota- und Mehrtabtests sind weiterhin offen.
 - Die CSP kann `frame-ancestors` nicht über ein Meta-Element erzwingen. Dafür ist ein HTTP-Response-Header am späteren Hosting erforderlich.
 - Der Prüfzweig ist weder gemergt noch veröffentlicht. Es gibt keine Release-Freigabe.
