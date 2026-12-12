@@ -87,4 +87,19 @@ function createDoppelblickServer() {
   return server;
 }
 
-export const doppelblickMcpHandler = createMcpHandler(createDoppelblickServer);
+const claudeMcpHandler = createMcpHandler(createDoppelblickServer);
+const mailboxHttpHandler = createMailboxHttpHandler(env.OAUTH_KV);
+
+/**
+ * Both the Claude MCP endpoint and the iPhone app API are dispatched only
+ * after OAuthProvider has validated the bearer token for the /mcp resource.
+ */
+export const doppelblickMcpHandler = {
+  fetch(request: Request, bindings: unknown, ctx: unknown) {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/mcp/app" || pathname.startsWith("/mcp/app/")) {
+      return mailboxHttpHandler.fetch(request);
+    }
+    return claudeMcpHandler.fetch(request, bindings, ctx);
+  },
+};
