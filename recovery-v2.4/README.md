@@ -60,7 +60,7 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 
 ### Prüfstand des Review-Zweigs
 
-- 56 Core-Testfälle und 8 App-Vertragstests wurden aus den tatsächlich gespeicherten Branch-Dateien in einer isolierten V8-Ausführung ausgeführt: **64 bestanden, 0 fehlgeschlagen**.
+- 56 Core-Testfälle und 12 App-Vertragstests wurden aus den tatsächlich gespeicherten Branch-Dateien in einer isolierten V8-Ausführung ausgeführt: **68 bestanden, 0 fehlgeschlagen**.
 - Zusätzlich wurden `app.js` und `sw.js` syntaktisch geparst: **2 bestanden**.
 - Dies war ein V8-Kompatibilitätstestlauf, nicht der native Aufruf `node --test`. Die native Node-Testausführung ist noch offen.
 - Reale Browser-, Safari-, iPhone-, PWA-, Quota- und Mehrtabtests sind weiterhin offen.
