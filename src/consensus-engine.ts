@@ -62,10 +62,17 @@ export function reconcileAssessments(
 ): Reconciliation {
   const valid = assessments.filter((assessment) =>
     assessment && typeof assessment.summary === "string" &&
-    Array.isArray(assessment.findings) && Array.isArray(assessment.unknowns)
+    Array.isArray(assessment.findings) && Array.isArray(assessment.unknowns) &&
+    ["chatgpt", "claude", "user", "tool"].includes(assessment.source)
+  );
+  // Two entries are not necessarily two independent reviewers: a duplicated
+  // ChatGPT payload must never count as ChatGPT + Claude.
+  const independentReviewers = new Set(
+    valid.map((assessment) => assessment.source)
+      .filter((source) => source === "chatgpt" || source === "claude")
   );
 
-  if (valid.length < 2) {
+  if (!independentReviewers.has("chatgpt") || !independentReviewers.has("claude")) {
     return {
       state: "insufficient_input",
       findings: [],
@@ -105,7 +112,11 @@ export function reconcileAssessments(
     if (statements.length > 1 || (supportedBy.length > 0 && disputedBy.length > 0)) {
       status = "disputed";
       unresolved.push(`Widerspruch zu Befund ${id}: ${statements.join(" / ")}`);
-    } else if (supportedBy.length >= 2 && evidence.length > 0) {
+    } else if (
+      supportedBy.includes("chatgpt") &&
+      supportedBy.includes("claude") &&
+      evidence.length > 0
+    ) {
       status = "supported";
     } else if (entries.every((entry) => entry.status === "rejected")) {
       status = "rejected";
@@ -131,7 +142,9 @@ export function reconcileAssessments(
 
   const hasConflict = findings.some((finding) => finding.status === "disputed");
   const allAgree = findings.length > 0 && findings.every((finding) =>
-    finding.status === "supported" && finding.supportedBy.length >= 2
+    finding.status === "supported" &&
+    finding.supportedBy.includes("chatgpt") &&
+    finding.supportedBy.includes("claude")
   ) && unknowns.length === 0;
 
   const state = hasConflict
