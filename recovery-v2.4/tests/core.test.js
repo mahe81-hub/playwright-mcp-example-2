@@ -180,3 +180,50 @@ test("duplicate-looking text inside JSON string values is not mistaken for dupli
   value[0].messages[0].text = '{"id":"one","id":"two"}';
   assert.equal(Core.parseStored(JSON.stringify(value)).ok, true);
 });
+
+
+function nestedObjects(depth, inner) {
+  return "{".repeat(depth) + inner + "}".repeat(depth);
+}
+test("scanner accepts exactly 64 simultaneously open containers", () => {
+  const raw = "[" + nestedObjects(62, '{"x":1}') + "]";
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"invalid-conversation"});
+});
+test("scanner rejects 65 simultaneously open containers before parsing", () => {
+  const raw = "[" + nestedObjects(63, '{"x":1}') + "]";
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"invalid-json"});
+});
+test("duplicate keys are detected at the maximum permitted depth", () => {
+  const raw = "[" + nestedObjects(62, '{"same":1,"same":2}') + "]";
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"duplicate-json-key"});
+});
+test("excessive nesting fails closed even when a duplicate appeared earlier", () => {
+  const raw = '[{"a":1,"a":2,"x":' + "[".repeat(10000) + "]".repeat(10000) + "}]";
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"invalid-json"});
+});
+test("malformed JSON containing a duplicate is classified as invalid JSON", () => {
+  assert.deepEqual(Core.parseStored('{"a":1,"a":2'), {ok:false,reason:"invalid-json"});
+});
+test("duplicate keys followed by trailing junk are classified as invalid JSON", () => {
+  assert.deepEqual(Core.parseStored('{"a":1,"a":2}x'), {ok:false,reason:"invalid-json"});
+});
+test("duplicate empty keys are rejected", () => {
+  assert.deepEqual(Core.parseStored('{"":1,"":2}'), {ok:false,reason:"duplicate-json-key"});
+});
+test("prototype-named duplicate keys are rejected", () => {
+  assert.deepEqual(Core.parseStored('{"__proto__":1,"__proto__":2}'), {ok:false,reason:"duplicate-json-key"});
+});
+test("raw and escaped backslash keys compare after JSON decoding", () => {
+  assert.deepEqual(Core.parseStored('{"\\\\":1,"\\u005c":2}'), {ok:false,reason:"duplicate-json-key"});
+});
+test("short and Unicode newline escapes compare after JSON decoding", () => {
+  assert.deepEqual(Core.parseStored('{"\\n":1,"\\u000a":2}'), {ok:false,reason:"duplicate-json-key"});
+});
+test("separate sibling objects may reuse the same key", () => {
+  const raw = '[{"id":"c","title":"T","updatedAt":1700000000000,"messages":[{"id":"m1","role":"user","author":"A","text":"x","createdAt":1700000000000},{"id":"m2","role":"user","author":"A","text":"y","createdAt":1700000000000}]}]';
+  assert.equal(Core.parseStored(raw).ok, true);
+});
+test("brackets and duplicate-looking text inside strings do not affect nesting", () => {
+  const raw = JSON.stringify([{id:"c",title:"T",updatedAt:1700000000000,messages:[{id:"m",role:"user",author:"A",text:'[[[[ {"x":1,"x":2}',createdAt:1700000000000}]}]);
+  assert.equal(Core.parseStored(raw).ok, true);
+});
