@@ -142,7 +142,7 @@ test("corrupt import confirmation warns and includes raw character count", () =>
 });
 test("normal import confirmation reports current conversation count", () => {
   const text = Core.importConfirmation({storageLoadError:false,storageSnapshot:"[]",conversations:fixture(),importCount:2});
-  assert.match(text, /Gespräche \\(1\\)/);
+  assert.match(text, /Gespräche \(1\)/);
 });
 test("handoff text excludes private note contents", () => {
   const text = Core.buildHandoffText("Claude", fixture()[0]);
@@ -161,7 +161,7 @@ test("handoff handles an absent conversation safely", () => {
 test("emoji title truncation can use code points", () => {
   const title = Array.from("😀".repeat(30)).slice(0, 20).join("");
   assert.equal(Array.from(title).length, 20);
-  assert.equal(title.includes("\\uFFFD"), false);
+  assert.equal(title.includes("\uFFFD"), false);
 });
 test("duplicate JSON keys in one object are rejected before JSON.parse can discard them", () => {
   const raw = '[{"id":"first","id":"second","title":"T","updatedAt":1700000000000,"messages":[]}]';
