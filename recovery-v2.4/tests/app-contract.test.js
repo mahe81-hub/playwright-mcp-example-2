@@ -42,3 +42,8 @@ test("mobile stylesheet sets 44px minimum touch targets", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
   assert.match(css, /min-height:44px/);
 });
+
+test("import decodes UTF-8 strictly and rejects malformed byte sequences", () => {
+  assert.match(app, /new TextDecoder\(["']utf-8["'],\s*\{\s*fatal:\s*true\s*\}\)/);
+  assert.match(app, /decode\(await file\.arrayBuffer\(\)\)/);
+});
