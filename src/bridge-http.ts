@@ -1,6 +1,7 @@
 import {
   createThread,
   readThread,
+  listThreads,
   type MailboxStore,
 } from "./bridge-mailbox.ts";
 
@@ -27,6 +28,16 @@ export function createMailboxHttpHandler(store: MailboxStore) {
       const collectionPath = "/mcp/app/threads";
       if (url.pathname !== collectionPath && !url.pathname.startsWith(collectionPath + "/")) {
         return json({ error: "Not found." }, 404);
+      }
+
+      if (url.pathname === collectionPath && request.method === "GET") {
+        const requestedLimit = Number(url.searchParams.get("limit") ?? "50");
+        try {
+          const threads = await listThreads(store, requestedLimit);
+          return json({ threads, count: threads.length });
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "Could not list tasks." }, 400);
+        }
       }
 
       if (url.pathname === collectionPath && request.method === "POST") {
