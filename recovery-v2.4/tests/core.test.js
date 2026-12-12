@@ -142,7 +142,7 @@ test("corrupt import confirmation warns and includes raw character count", () =>
 });
 test("normal import confirmation reports current conversation count", () => {
   const text = Core.importConfirmation({storageLoadError:false,storageSnapshot:"[]",conversations:fixture(),importCount:2});
-  assert.match(text, /Gespräche \(1\)/);
+  assert.match(text, /Gespräche \\(1\\)/);
 });
 test("handoff text excludes private note contents", () => {
   const text = Core.buildHandoffText("Claude", fixture()[0]);
@@ -161,5 +161,22 @@ test("handoff handles an absent conversation safely", () => {
 test("emoji title truncation can use code points", () => {
   const title = Array.from("😀".repeat(30)).slice(0, 20).join("");
   assert.equal(Array.from(title).length, 20);
-  assert.equal(title.includes("\uFFFD"), false);
+  assert.equal(title.includes("\\uFFFD"), false);
+});
+test("duplicate JSON keys in one object are rejected before JSON.parse can discard them", () => {
+  const raw = '[{"id":"first","id":"second","title":"T","updatedAt":1700000000000,"messages":[]}]';
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"duplicate-json-key"});
+});
+test("duplicate JSON keys are detected after escape decoding", () => {
+  const raw = '[{"id":"first","\\u0069d":"second","title":"T","updatedAt":1700000000000,"messages":[]}]';
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"duplicate-json-key"});
+});
+test("duplicate keys in nested message objects are rejected", () => {
+  const raw = '[{"id":"c","title":"T","updatedAt":1700000000000,"messages":[{"id":"m","id":"n","role":"user","author":"Du","text":"x","createdAt":1700000000000}]}]';
+  assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"duplicate-json-key"});
+});
+test("duplicate-looking text inside JSON string values is not mistaken for duplicate keys", () => {
+  const value = fixture();
+  value[0].messages[0].text = '{"id":"one","id":"two"}';
+  assert.equal(Core.parseStored(JSON.stringify(value)).ok, true);
 });
