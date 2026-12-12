@@ -240,3 +240,17 @@ test("mixed object and array nesting is counted toward the same depth limit", ()
   const raw = "[" + '{"x":'.repeat(30) + "[".repeat(32) + "0" + "]".repeat(32) + "}".repeat(30) + "]";
   assert.deepEqual(Core.parseStored(raw), {ok:false,reason:"invalid-conversation"});
 });
+
+test("duplicate keys followed by an invalid scalar are classified as invalid JSON", () => {
+  for (const token of ["notjson", "01", "+1", "1e", "NaN", "undefined", "truee"]) {
+    assert.deepEqual(Core.parseStored('{"a":1,"a":2,"x":' + token + '}'), {ok:false,reason:"invalid-json"});
+  }
+});
+test("duplicate keys followed by an invalid scalar inside an array are classified as invalid JSON", () => {
+  assert.deepEqual(Core.parseStored('[{"a":1,"a":2},notjson]'), {ok:false,reason:"invalid-json"});
+});
+test("valid JSON number forms remain accepted by the scanner", () => {
+  for (const token of ["0", "-0", "12", "-12", "1.25", "1e3", "-2.5E-2"]) {
+    assert.deepEqual(Core.parseStored('{"x":' + token + '}'), {ok:false,reason:"invalid-conversation"});
+  }
+});
