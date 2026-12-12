@@ -183,7 +183,7 @@ test("duplicate-looking text inside JSON string values is not mistaken for dupli
 
 
 function nestedObjects(depth, inner) {
-  return "{".repeat(depth) + inner + "}".repeat(depth);
+  return '{"x":'.repeat(depth) + inner + "}".repeat(depth);
 }
 test("scanner accepts exactly 64 simultaneously open containers", () => {
   const raw = "[" + nestedObjects(62, '{"x":1}') + "]";
