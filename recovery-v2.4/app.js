@@ -223,6 +223,40 @@ async function copyFor(provider) {
   }
 }
 
+async function shareFor(provider) {
+  const conversation = activeConversation();
+  if (!conversation) {
+    copyStatus.textContent = "Bitte zuerst ein Gespräch auswählen.";
+    return;
+  }
+  const { messages, privateNoteCount } = window.DoppelblickCore.handoffMessages(conversation.messages);
+  if (messages.length === 0) {
+    copyStatus.textContent = privateNoteCount
+      ? "Es gibt nur private Notizen. Sie werden nicht geteilt; füge zuerst eine normale Nachricht hinzu."
+      : "Bitte schreibe zuerst eine Nachricht.";
+    return;
+  }
+  const text = buildHandoffText(provider);
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({
+        title: "Doppelblick – Gesprächsübergabe an " + provider,
+        text
+      });
+      copyStatus.textContent = "Teilen-Menü geöffnet bzw. Übergabe abgeschlossen. Wähle " + provider +
+        " im iPhone-Menü. " + (privateNoteCount ? privateNoteCount + " private Notiz(en) wurden ausgeschlossen." : "Private Notizen wurden ausgeschlossen.");
+      return;
+    } catch (error) {
+      if (error && error.name === "AbortError") {
+        copyStatus.textContent = "Teilen abgebrochen. Es wurde nichts an einen Dienst gesendet.";
+        return;
+      }
+      // Unsupported share target or browser error: fall back to clipboard below.
+    }
+  }
+  await copyFor(provider);
+}
+
 window.addEventListener("storage", (event) => {
   if (event.storageArea !== localStorage) return;
   if (event.key === STORAGE_KEY || event.key === null) {
@@ -272,7 +306,9 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
   render();
 });
 document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
+document.querySelector("#share-chatgpt").addEventListener("click", () => shareFor("ChatGPT"));
 document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
+document.querySelector("#share-claude").addEventListener("click", () => shareFor("Claude"));
 
 document.querySelector("#export-data").addEventListener("click", () => {
   let raw = null;
