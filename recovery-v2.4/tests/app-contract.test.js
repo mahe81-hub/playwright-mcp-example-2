@@ -85,12 +85,12 @@ test("Core rollback helper verifies existing data before writing", () => {
 
 test("normal conversation writes are read back and restored on mismatch", () => {
   const persistStart = app.indexOf("function persist()");
-  const persistEnd = app.indexOf("\\nfunction makeId()", persistStart);
+  const persistEnd = app.indexOf("\nfunction makeId()", persistStart);
   const persist = app.slice(persistStart, persistEnd);
   assert.ok(persistStart >= 0 && persistEnd > persistStart);
-  assert.match(persist, /localStorage\\.setItem\\(STORAGE_KEY, nextRaw\\)/);
-  assert.match(persist, /const verifiedRaw = localStorage\\.getItem\\(STORAGE_KEY\\)/);
+  assert.match(persist, /localStorage\.setItem\(STORAGE_KEY, nextRaw\)/);
+  assert.match(persist, /const verifiedRaw = localStorage\.getItem\(STORAGE_KEY\)/);
   assert.match(persist, /verifiedRaw !== nextRaw/);
-  assert.match(persist, /DoppelblickCore\\.restoreStorageValue\\(localStorage, STORAGE_KEY, previousRaw\\)/);
+  assert.match(persist, /DoppelblickCore\.restoreStorageValue\(localStorage, STORAGE_KEY, previousRaw\)/);
   assert.match(persist, /storageSnapshot = verifiedRaw/);
 });
