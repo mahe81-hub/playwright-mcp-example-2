@@ -19,10 +19,11 @@
       <div class="brand-mark" aria-hidden="true">D</div>
       <div class="brand-copy">
         <h1>Doppelblick</h1>
-        <p>ChatGPT + Claude · Recovery v2.4 · lokaler Prototyp</p>
+        <p>ChatGPT + Claude <span aria-hidden="true">·</span> lokaler Prototyp</p>
       </div>
       <span class="local-pill"><span></span> Nur auf diesem Gerät</span>
     </header>
+
     <main class="workspace">
       <aside class="sidebar" aria-label="Gespräche">
         <div class="sidebar-heading">
@@ -30,46 +31,70 @@
           <button id="new-chat" class="icon-button" type="button" aria-label="Neues Gespräch" title="Neues Gespräch">＋</button>
         </div>
         <div id="conversation-list" class="conversation-list"></div>
-        <p class="privacy-note">Nachrichten werden lokal und unverschlüsselt in diesem Browser gespeichert. Sicherungsdateien enthalten auch private Notizen im Klartext.</p>
+        <p class="privacy-note">Lokal und unverschlüsselt auf diesem Gerät gespeichert. Sicherungen können private Notizen im Klartext enthalten.</p>
       </aside>
+
       <section class="chat-panel" aria-label="Chat">
         <div class="chat-heading">
-          <div><p class="eyebrow">DEIN ARBEITSRAUM</p><h2 id="conversation-title">Neues Gespräch</h2></div>
-          <button id="delete-chat" class="quiet-button" type="button">Aus App entfernen</button>
-        </div>
-        <div id="notice" class="prototype-notice" role="status">
-          <strong>Prototyp – noch keine KI verbunden.</strong>
-          <span>Nachrichten bleiben lokal. Übergaben an ChatGPT oder Claude erfolgen bewusst manuell per Kopieren und Einfügen. Es werden keine API-Aufrufe ausgelöst.</span>
-        </div>
-        <div id="messages" class="messages" aria-live="polite" aria-label="Nachrichtenverlauf"></div>
-        <section class="handoff-panel" aria-label="Manuelle Übergabe">
-          <div class="handoff-copy"><h3>Assistenten einbeziehen</h3><p>Erst kopieren, dann den gewünschten Dienst öffnen. Die Übergabe ist derzeit bewusst manuell.</p></div>
-          <div class="handoff-actions">
-            <button id="copy-chatgpt" class="provider-button chatgpt" type="button">Text für ChatGPT kopieren</button>
-            <a class="provider-button chatgpt-link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT öffnen ↗</a>
-            <button id="copy-claude" class="provider-button claude" type="button">Text für Claude kopieren</button>
-            <button id="export-data" class="provider-button" type="button">Daten sichern</button>
-            <button id="import-data-button" class="provider-button" type="button">Daten wiederherstellen</button>
-            <input id="import-data" type="file" accept=".json,application/json,.txt,text/plain" hidden>
-            <a class="provider-button claude-link" href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude öffnen ↗</a>
+          <div class="chat-title-wrap">
+            <p class="eyebrow">ARBEITSRAUM</p>
+            <h2 id="conversation-title">Neues Gespräch</h2>
           </div>
-          <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
-        </section>
+          <button id="delete-chat" class="quiet-button" type="button">Gespräch entfernen</button>
+        </div>
+
+        <div id="notice" class="prototype-notice" role="status">
+          <span class="notice-dot" aria-hidden="true"></span>
+          <div><strong>Noch keine KI verbunden</strong><span>Nachrichten bleiben auf diesem Gerät. Übergaben erfolgen manuell per Kopieren und Einfügen – keine API-Aufrufe.</span></div>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite" aria-label="Nachrichtenverlauf"></div>
+
         <form id="message-form" class="composer">
           <label class="sr-only" for="message-input">Deine Nachricht</label>
-          <textarea id="message-input" rows="2" maxlength="8000" placeholder="Schreibe deine Nachricht …" required></textarea>
-          <div class="composer-footer"><span>Bis zu 8.000 Zeichen · lokal gespeichert</span><button class="send-button" type="submit">Nachricht hinzufügen <span aria-hidden="true">↑</span></button></div>
-        </form>
-        <form id="reply-form" class="reply-form">
-          <label for="reply-provider">Antwort manuell einfügen</label>
-          <div class="reply-row">
-            <select id="reply-provider" aria-label="Absender der Antwort">
-              <option value="ChatGPT">ChatGPT</option><option value="Claude">Claude</option><option value="Notiz">Eigene Notiz</option>
-            </select>
-            <textarea id="reply-input" rows="2" maxlength="12000" placeholder="Antwort hier einfügen …" required></textarea>
-            <button type="submit">Antwort speichern</button>
+          <textarea id="message-input" rows="2" maxlength="8000" placeholder="Nachricht schreiben …" required></textarea>
+          <div class="composer-footer">
+            <span>Bis zu 8.000 Zeichen</span>
+            <button class="send-button" type="submit">Hinzufügen <span aria-hidden="true">↑</span></button>
           </div>
         </form>
+
+        <details class="utility-panel handoff-panel">
+          <summary><span class="summary-title">Assistenten einbeziehen</span><span class="summary-hint">ChatGPT oder Claude · manuelle Übergabe</span></summary>
+          <div class="utility-content">
+            <p class="utility-intro">Text kopieren, Dienst öffnen und die Antwort anschließend unten einfügen.</p>
+            <div class="handoff-actions">
+              <button id="copy-chatgpt" class="provider-button chatgpt" type="button">ChatGPT-Text kopieren</button>
+              <a class="provider-button chatgpt-link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT öffnen ↗</a>
+              <button id="copy-claude" class="provider-button claude" type="button">Claude-Text kopieren</button>
+              <a class="provider-button claude-link" href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude öffnen ↗</a>
+            </div>
+            <div class="data-actions">
+              <button id="export-data" class="provider-button" type="button">Daten sichern</button>
+              <button id="import-data-button" class="provider-button" type="button">Sicherung wiederherstellen</button>
+              <input id="import-data" type="file" accept=".json,application/json,.txt,text/plain" hidden>
+            </div>
+            <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+          </div>
+        </details>
+
+        <details class="utility-panel reply-panel">
+          <summary><span class="summary-title">Antwort oder Notiz hinzufügen</span><span class="summary-hint">Manuell einfügen</span></summary>
+          <div class="utility-content">
+            <form id="reply-form" class="reply-form">
+              <label class="sr-only" for="reply-provider">Absender der Antwort</label>
+              <div class="reply-row">
+                <select id="reply-provider" aria-label="Absender der Antwort">
+                  <option value="ChatGPT">ChatGPT</option>
+                  <option value="Claude">Claude</option>
+                  <option value="Notiz">Eigene Notiz</option>
+                </select>
+                <textarea id="reply-input" rows="2" maxlength="12000" placeholder="Antwort hier einfügen …" required></textarea>
+                <button type="submit">Antwort speichern</button>
+              </div>
+            </form>
+          </div>
+        </details>
       </section>
     </main>
   </div>
