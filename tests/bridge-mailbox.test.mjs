@@ -10,13 +10,27 @@ import {
 
 class MemoryKV {
   values = new Map();
+
   async get(key, type) {
     const value = this.values.get(key);
     return value === undefined ? null : type === "json" ? JSON.parse(value) : value;
   }
-  async put(key, value) { this.values.set(key, value); }
-  async list({ prefix, limit }) {
-    return { keys: [...this.values.keys()].filter((key) => key.startsWith(prefix)).slice(0, limit).map((name) => ({ name })) };
+
+  async put(key, value) {
+    this.values.set(key, value);
+  }
+
+  async list({ prefix, limit = 1000, cursor }) {
+    const all = [...this.values.keys()].filter((key) => key.startsWith(prefix)).sort();
+    const offset = cursor ? Number(cursor) : 0;
+    const keys = all.slice(offset, offset + limit).map((name) => ({ name }));
+    const nextOffset = offset + keys.length;
+    const list_complete = nextOffset >= all.length;
+    return {
+      keys,
+      list_complete,
+      ...(list_complete ? {} : { cursor: String(nextOffset) }),
+    };
   }
 }
 
@@ -50,8 +64,45 @@ test("rejects empty messages and invalid state transitions", async () => {
   await assert.rejects(() => submitClaudeReview(store, created.id, "Doppelte Antwort"), /wartet derzeit nicht/);
 });
 
-test("rejects oversized messages and malformed thread identifiers", async () => {
+test("rejects oversized messages, malformed IDs, and invalid Claude event kinds", async () => {
   const store = new MemoryKV();
   await assert.rejects(() => createThread(store, "x".repeat(20_001)), /zu lang/);
   await assert.rejects(() => readThread(store, "../other-key"), /Ungültige Thread-ID/);
+  const created = await createThread(store, "Auftrag");
+  await assert.rejects(
+    () => submitClaudeReview(store, created.id, "Ungültiger Typ", "final"),
+    /Ungültiger Nachrichtentyp/,
+  );
+});
+
+test("lists Claude tasks across multiple KV pages", async () => {
+  const store = new MemoryKV();
+  for (let index = 0; index < 1_001; index += 1) {
+    const id = crypto.randomUUID();
+    const createdAt = new Date(index).toISOString();
+    store.values.set("doppelblick:thread:" + id, JSON.stringify({
+      id,
+      status: "waiting_for_claude",
+      createdAt,
+      updatedAt: createdAt,
+      events: [],
+    }));
+  }
+
+  const tasks = await listClaudeTasks(store);
+  assert.equal(tasks.length, 1_001);
+  assert.equal(tasks[0].createdAt, new Date(0).toISOString());
+  assert.equal(tasks.at(-1).createdAt, new Date(1_000).toISOString());
+});
+
+test("rejects a repeated or missing KV pagination cursor instead of silently truncating", async () => {
+  const brokenStore = {
+    async get() { return null; },
+    async put() {},
+    async list() { return { keys: [], list_complete: false, cursor: "same" }; },
+  };
+  await assert.rejects(
+    () => listClaudeTasks(brokenStore),
+    /ungültiger Cursor/,
+  );
 });
