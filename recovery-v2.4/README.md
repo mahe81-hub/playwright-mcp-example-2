@@ -62,6 +62,7 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 
 - 56 Core-Testfälle und 12 App-Vertragstests wurden aus den tatsächlich gespeicherten Branch-Dateien in einer isolierten V8-Ausführung ausgeführt: **68 bestanden, 0 fehlgeschlagen**.
 - Zusätzlich wurden `app.js` und `sw.js` syntaktisch geparst: **2 bestanden**.
+- Ergänzend: 12.000 deterministische Mutationsfälle gegen `parseStored`: **0 Ausnahmen, 0 fälschlich als Duplikat klassifizierte ungültige JSON-Texte, 0 ungültige Texte angenommen**. Ein zusätzlicher Test mit 100.000 Verschachtelungsebenen wurde kontrolliert als `invalid-json` abgewiesen.
 - Dies war ein V8-Kompatibilitätstestlauf, nicht der native Aufruf `node --test`. Die native Node-Testausführung ist noch offen.
 - Reale Browser-, Safari-, iPhone-, PWA-, Quota- und Mehrtabtests sind weiterhin offen.
 - Die CSP kann `frame-ancestors` nicht über ein Meta-Element erzwingen. Dafür ist ein HTTP-Response-Header am späteren Hosting erforderlich.
