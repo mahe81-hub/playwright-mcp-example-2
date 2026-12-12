@@ -74,3 +74,14 @@ test("service worker caches only the local application shell and never user back
   assert.match(sw, /if \(url\.origin !== self\.location\.origin\) return/);
   assert.doesNotMatch(sw, /localStorage|indexedDB|backup|export-data/i);
 });
+
+test("restore rollback verifies the current value before attempting a write", () => {
+  const helperStart = app.indexOf("function restoreStorageValue(previousRaw)");
+  const persistStart = app.indexOf("function persist()");
+  assert.ok(helperStart >= 0 && persistStart > helperStart);
+  const helper = app.slice(helperStart, persistStart);
+  assert.match(helper, /localStorage\.getItem\(STORAGE_KEY\) !== previousRaw/);
+  assert.match(helper, /if \(previousRaw === null\) localStorage\.removeItem/);
+  assert.match(helper, /return localStorage\.getItem\(STORAGE_KEY\) === previousRaw/);
+  assert.match(app, /const restored = restoreStorageValue\(previousRaw\);/);
+});
