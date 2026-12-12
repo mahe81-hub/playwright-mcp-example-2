@@ -1,4 +1,4 @@
-const CACHE_NAME = "doppelblick-recovery-v2-4-shell-v2";
+const CACHE_NAME = "doppelblick-recovery-v2-4-shell-v3";
 const CACHE_PREFIX = "doppelblick-recovery-v2-4-";
 const ASSETS = ["./", "./index.html", "./styles.css", "./core.js", "./app.js", "./manifest.webmanifest"];
 
