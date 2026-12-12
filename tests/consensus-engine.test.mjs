@@ -50,3 +50,20 @@ test("requires two independent assessments", () => {
   const result = reconcileAssessments([assessment("chatgpt")]);
   assert.equal(result.state, "insufficient_input");
 });
+
+test("does not mistake duplicate ChatGPT assessments for independent review", () => {
+  const result = reconcileAssessments([
+    assessment("chatgpt"),
+    assessment("chatgpt"),
+  ]);
+  assert.equal(result.state, "insufficient_input");
+  assert.match(result.userNotice, /keine ausreichende Zahl unabhängiger Bewertungen/);
+});
+
+test("a tool assessment cannot replace Claude as the independent reviewer", () => {
+  const result = reconcileAssessments([
+    assessment("chatgpt"),
+    assessment("tool"),
+  ]);
+  assert.equal(result.state, "insufficient_input");
+});
