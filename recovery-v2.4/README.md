@@ -55,12 +55,13 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 - Der JSON-Scanner begrenzt die gleichzeitig geöffneten JSON-Objekte und Arrays auf 64 Ebenen (Wurzel eingeschlossen). Die Grenze gilt einheitlich für Objekt-, Array- und gemischte Verschachtelung.
 - Doppelte Schlüssel werden erst gemeldet, wenn der vollständige JSON-Text syntaktisch durchlaufen wurde. Fehlerhafte oder abgeschnittene Dokumente bleiben `invalid-json`; ein vorher gefundener doppelter Schlüssel macht sie nicht zu gültigem Duplikat-JSON.
 - Schlüssel werden nach JSON-Escape-Dekodierung verglichen. Getrennte Geschwisterobjekte dürfen denselben Schlüssel verwenden.
+- Der Scanner validiert JSON-Skalartokens (insbesondere Zahlen, `true`, `false`, `null`) vor der Duplikatklassifikation. Damit wird ein zuvor gefundener doppelter Schlüssel nicht fälschlich als solcher gemeldet, wenn später ein ungültiger Skalar folgt.
 - Importdateien werden mit fataler UTF-8-Dekodierung gelesen. Ungültige Bytefolgen werden nicht stillschweigend durch Ersatzzeichen umgewandelt.
 - Die Meta-CSP steht jetzt direkt nach der Zeichensatzdeklaration; Form-Übermittlungen sind gesperrt und Worker/Manifest sind auf dieselbe Herkunft begrenzt.
 
 ### Prüfstand des Review-Zweigs
 
-- 56 Core-Testfälle und 12 App-Vertragstests wurden aus den tatsächlich gespeicherten Branch-Dateien in einer isolierten V8-Ausführung ausgeführt: **68 bestanden, 0 fehlgeschlagen**.
+- 59 Core-Testfälle und 12 App-Vertragstests wurden aus den tatsächlich gespeicherten Branch-Dateien in einer isolierten V8-Ausführung ausgeführt: **71 bestanden, 0 fehlgeschlagen**.
 - Zusätzlich wurden `app.js` und `sw.js` syntaktisch geparst: **2 bestanden**.
 - Ergänzend: 12.000 deterministische Mutationsfälle gegen `parseStored`: **0 Ausnahmen, 0 fälschlich als Duplikat klassifizierte ungültige JSON-Texte, 0 ungültige Texte angenommen**. Ein zusätzlicher Test mit 100.000 Verschachtelungsebenen wurde kontrolliert als `invalid-json` abgewiesen.
 - Dies war ein V8-Kompatibilitätstestlauf, nicht der native Aufruf `node --test`. Die native Node-Testausführung ist noch offen.
