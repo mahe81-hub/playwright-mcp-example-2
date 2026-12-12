@@ -29,6 +29,22 @@ function loadConversations() {
   }
 }
 
+function restoreStorageValue(previousRaw) {
+  try {
+    if (localStorage.getItem(STORAGE_KEY) !== previousRaw) {
+      if (previousRaw === null) localStorage.removeItem(STORAGE_KEY);
+      else localStorage.setItem(STORAGE_KEY, previousRaw);
+    }
+    return localStorage.getItem(STORAGE_KEY) === previousRaw;
+  } catch {
+    try {
+      return localStorage.getItem(STORAGE_KEY) === previousRaw;
+    } catch {
+      return false;
+    }
+  }
+}
+
 function persist() {
   if (storageLoadError || storageConflict) {
     copyStatus.textContent = storageConflict
@@ -338,14 +354,7 @@ importInput.addEventListener("change", async () => {
       localStorage.setItem(STORAGE_KEY, raw);
       const readBack = localStorage.getItem(STORAGE_KEY);
       if (readBack !== raw) {
-        let restored = false;
-        try {
-          if (previousRaw === null) localStorage.removeItem(STORAGE_KEY);
-          else localStorage.setItem(STORAGE_KEY, previousRaw);
-          restored = localStorage.getItem(STORAGE_KEY) === previousRaw;
-        } catch {
-          restored = false;
-        }
+        const restored = restoreStorageValue(previousRaw);
         storageConflict = true;
         storageLoadError = !restored;
         copyStatus.textContent = restored
@@ -354,14 +363,7 @@ importInput.addEventListener("change", async () => {
         return;
       }
     } catch {
-      let restored = false;
-      try {
-        if (previousRaw === null) localStorage.removeItem(STORAGE_KEY);
-        else localStorage.setItem(STORAGE_KEY, previousRaw);
-        restored = localStorage.getItem(STORAGE_KEY) === previousRaw;
-      } catch {
-        restored = false;
-      }
+      const restored = restoreStorageValue(previousRaw);
       storageConflict = true;
       storageLoadError = !restored;
       copyStatus.textContent = restored
