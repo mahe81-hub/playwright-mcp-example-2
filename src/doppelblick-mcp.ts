@@ -95,11 +95,11 @@ const mailboxHttpHandler = createMailboxHttpHandler(env.OAUTH_KV);
  * after OAuthProvider has validated the bearer token for the /mcp resource.
  */
 export const doppelblickMcpHandler = {
-  fetch(request: Request, bindings: unknown, ctx: unknown) {
+  fetch(request: Request, bindings: unknown) {
     const pathname = new URL(request.url).pathname;
     if (pathname === "/mcp/app" || pathname.startsWith("/mcp/app/")) {
       return mailboxHttpHandler.fetch(request);
     }
-    return claudeMcpHandler.fetch(request, bindings, ctx);
+    return claudeMcpHandler.fetch(request, bindings);
   },
 };
