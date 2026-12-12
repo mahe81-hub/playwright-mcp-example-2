@@ -302,3 +302,24 @@ test("rollback retries verification after a storage write exception", () => {
   };
   assert.equal(Core.restoreStorageValue(storage, "key", "old"), true);
 });
+
+test("rollback detects a storage implementation that silently refuses setItem", () => {
+  let value = "new";
+  const storage = {
+    getItem: () => value,
+    setItem: () => {},
+    removeItem: () => {}
+  };
+  assert.equal(Core.restoreStorageValue(storage, "key", "old"), false);
+  assert.equal(value, "new");
+});
+test("rollback detects a storage implementation that silently refuses removeItem", () => {
+  let value = "new";
+  const storage = {
+    getItem: () => value,
+    setItem: () => {},
+    removeItem: () => {}
+  };
+  assert.equal(Core.restoreStorageValue(storage, "key", null), false);
+  assert.equal(value, "new");
+});
