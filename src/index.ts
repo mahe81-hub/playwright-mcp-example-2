@@ -19,11 +19,11 @@ const playwrightMcpHandler = PlaywrightMCP.serve("/mcp");
 // Both endpoints share the same OAuth-protected MCP resource and GitHub
 // identity/consent flow. The nested route adds the Doppelblick tools without
 // removing the existing Playwright tools or creating a second Claude connector.
-const mcpHandler: ExportedHandler<Env> = {
+const mcpHandler = {
   fetch(request, bindings, ctx) {
     const pathname = new URL(request.url).pathname;
     if (pathname === "/mcp/doppelblick") {
-      return doppelblickMcpHandler.fetch(request, bindings, ctx);
+      return doppelblickMcpHandler.fetch(request, bindings);
     }
     if (pathname === "/mcp") {
       return playwrightMcpHandler.fetch(request, bindings, ctx);
