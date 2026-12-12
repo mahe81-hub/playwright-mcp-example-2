@@ -3,6 +3,7 @@ import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import { createMcpAgent } from "@cloudflare/playwright-mcp";
 import { GitHubHandler, type OAuthEnv } from "./github-handler";
 import { guardCanonicalHost, guardMcpOrigin, requiresTrustedOrigin } from "./request-guard";
+import { doppelblickMcpHandler } from "./doppelblick-mcp";
 
 // Keep the existing Cloudflare Playwright MCP agent and protect its HTTP endpoint
 // with OAuth 2.1. The OAuth provider handles discovery, registration, token
@@ -13,7 +14,23 @@ export const PlaywrightMCP = createMcpAgent(env.BROWSER, {
   capabilities: ["core", "tabs", "wait"],
 });
 
-const mcpHandler = PlaywrightMCP.serve("/mcp");
+const playwrightMcpHandler = PlaywrightMCP.serve("/mcp");
+
+// Both endpoints share the same OAuth-protected MCP resource and GitHub
+// identity/consent flow. The nested route adds the Doppelblick tools without
+// removing the existing Playwright tools or creating a second Claude connector.
+const mcpHandler = {
+  fetch(request, bindings, ctx) {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/mcp/doppelblick" || pathname === "/mcp/app" || pathname.startsWith("/mcp/app/")) {
+      return doppelblickMcpHandler.fetch(request, bindings, ctx);
+    }
+    if (pathname === "/mcp") {
+      return playwrightMcpHandler.fetch(request, bindings, ctx);
+    }
+    return new Response("Not Found", { status: 404 });
+  },
+};
 
 const oauthProvider = new OAuthProvider<Env>({
   apiHandler: mcpHandler,

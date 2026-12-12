@@ -51,6 +51,9 @@ export function guardMcpOrigin(request: Request): Response | null {
     return rejected(403);
   }
 
+  // Same-origin requests from the Worker-hosted iPhone app are trusted;
+  // guardCanonicalHost has already pinned the request to the canonical host.
+  const trustedSameOrigin = originUrl.origin === requestUrl.origin && originUrl.origin === originHeader;
   const trustedBrowserOrigin =
     ALLOWED_BROWSER_ORIGINS.has(originUrl.origin) && originUrl.origin === originHeader;
   const trustedLocalOrigin =
@@ -59,7 +62,7 @@ export function guardMcpOrigin(request: Request): Response | null {
     LOOPBACK_HOSTNAMES.has(originUrl.hostname) &&
     originUrl.origin === originHeader;
 
-  return trustedBrowserOrigin || trustedLocalOrigin ? null : rejected(403);
+  return trustedSameOrigin || trustedBrowserOrigin || trustedLocalOrigin ? null : rejected(403);
 }
 
 /**
