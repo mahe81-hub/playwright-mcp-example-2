@@ -6,12 +6,10 @@ on:
     branches:
       - main
       - security/oauth-github
-      - pages-iphone-test
   pull_request:
     branches:
       - main
       - security/oauth-github
-      - pages-iphone-test
   schedule:
     - cron: "23 4 * * 1"
 
