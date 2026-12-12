@@ -30,3 +30,19 @@ Doppelblick wird eine eigenständige, modellunabhängige KI-Anwendung. ChatGPT u
 
 ## Status dieser Implementierung
 Der erste modellunabhängige Reconciliation-Kern ist als `src/consensus-engine.ts` implementiert. Er kann strukturierte Bewertungen vergleichen, Widersprüche markieren und falsche Einigkeit verhindern. Er ist noch kein eigenständiges Sprachmodell und noch keine veröffentlichte Endnutzer-App.
+
+
+## Mailbox-Schnittstelle (12.12.2026)
+
+- Die Claude-MCP-Werkzeuge liegen unter `/mcp/doppelblick` und laufen durch denselben OAuth-geschützten `/mcp`-Ressourcenpfad.
+- Die iPhone-App-Schnittstelle liegt unter `/mcp/app/threads`: `POST` legt einen Auftrag an, `GET /mcp/app/threads/{uuid}` liest den Verlauf.
+- Beide Wege verwenden dieselbe KV-Mailbox; die HTTP-Schnittstelle ist nur dann erreichbar, wenn der OAuth-Provider das Zugriffstoken geprüft hat.
+- Gleichursprüngliche Browser-Anfragen von der Worker-Domain sind erlaubt; fremde Browser-Ursprünge bleiben gesperrt.
+- Regressionstests decken Mailbox-HTTP, Größenlimits, ungültige Anfragen und Origin-Schutz ab.
+
+## Noch offen
+
+- Die neue HTTP-Schnittstelle ist noch keine fertige iPhone-Oberfläche.
+- Es gibt weiterhin keinen automatischen Aufruf von ChatGPT Free aus der Anwendung.
+- Claude muss die neue MCP-Schnittstelle tatsächlich verbinden und verwenden; die vorhandene RuFlo-Verbindung darf dafür nicht ohne Zustimmung ersetzt oder verändert werden.
+- Keine Bereitstellung, kein Merge und keine neuen Cloudflare-Ressourcen wurden vorgenommen.
