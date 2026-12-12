@@ -85,7 +85,7 @@ test("Core rollback helper verifies existing data before writing", () => {
 
 test("normal conversation writes are read back and restored on mismatch", () => {
   const persistStart = app.indexOf("function persist()");
-  const persistEnd = app.indexOf("\nfunction makeId()", persistStart);
+  const persistEnd = app.indexOf("function makeId()", persistStart);
   const persist = app.slice(persistStart, persistEnd);
   assert.ok(persistStart >= 0 && persistEnd > persistStart);
   assert.match(persist, /localStorage\.setItem\(STORAGE_KEY, nextRaw\)/);
