@@ -49,7 +49,7 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 
 ## v2.4.2 – Review-Härtung (12.12.2026)
 
-**Prüfzweig:** `review/recovery-v2.4.2-scanner-hardening`  
+**Integrationszweig:** `release/doppelblick-recovery-v2.4.2-integration`  
 **Ausgangscommit:** `d854bd7efd5ac6112f428d0e1c9dc4a5c6fd6ff5`
 
 - Der JSON-Scanner begrenzt die gleichzeitig geöffneten JSON-Objekte und Arrays auf 64 Ebenen (Wurzel eingeschlossen). Die Grenze gilt einheitlich für Objekt-, Array- und gemischte Verschachtelung.
@@ -71,3 +71,8 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 - Reale Browser-, Safari-, iPhone-, PWA-, Quota- und Mehrtabtests sind weiterhin offen.
 - Die CSP kann `frame-ancestors` nicht über ein Meta-Element erzwingen. Dafür ist ein HTTP-Response-Header am späteren Hosting erforderlich.
 - Der Prüfzweig ist weder gemergt noch veröffentlicht. Es gibt keine Release-Freigabe.
+
+
+### Integration in das Hauptrepository
+
+Diese Fassung wurde auf `main` aufgebaut und ausschließlich unter `recovery-v2.4/` ergänzt. Die vorhandenen Worker-, OAuth-, Build- und Testdateien des Hauptprojekts bleiben unverändert. Die App ist dadurch im Repository enthalten; eine öffentliche Auslieferung/Hosting-Route ist damit noch nicht eingerichtet.
