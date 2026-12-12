@@ -292,7 +292,7 @@ importInput.addEventListener("change", async () => {
       copyStatus.textContent = "Wiederherstellung abgebrochen: Die Datei ist größer als das Sicherheitslimit von 20 MiB.";
       return;
     }
-    const raw = await file.text();
+    const raw = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
     const parsed = window.DoppelblickCore.parseStored(raw);
     if (!parsed.ok) {
       copyStatus.textContent = "Wiederherstellung abgebrochen: Die Datei enthält keine gültige Doppelblick-Sicherung.";
