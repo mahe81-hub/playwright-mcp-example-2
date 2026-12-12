@@ -211,6 +211,21 @@
   function importConflict(currentRaw, snapshot, conflictFlag) {
     return Boolean(conflictFlag) || currentRaw !== snapshot;
   }
+  function restoreStorageValue(storage, key, previousRaw) {
+    try {
+      if (storage.getItem(key) !== previousRaw) {
+        if (previousRaw === null) storage.removeItem(key);
+        else storage.setItem(key, previousRaw);
+      }
+      return storage.getItem(key) === previousRaw;
+    } catch {
+      try {
+        return storage.getItem(key) === previousRaw;
+      } catch {
+        return false;
+      }
+    }
+  }
   function importConfirmation({ storageLoadError, storageSnapshot, conversations, importCount }) {
     if (storageLoadError) {
       const chars = typeof storageSnapshot === "string" ? storageSnapshot.length : 0;
@@ -223,7 +238,7 @@
   }
   const api = {
     validateConversations, parseStored, handoffMessages, buildHandoffText,
-    exportPayload, importConflict, importConfirmation, MAX_HANDOFF_CHARS
+    exportPayload, importConflict, importConfirmation, restoreStorageValue, MAX_HANDOFF_CHARS
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.DoppelblickCore = api;
