@@ -2,7 +2,7 @@ import {
   createThread,
   readThread,
   type MailboxStore,
-} from "./bridge-mailbox";
+} from "./bridge-mailbox.ts";
 
 const MAX_REQUEST_CHARS = 21_000;
 
