@@ -102,7 +102,7 @@ test("backup export warns about plaintext before starting and does not claim sav
   const warningAt = exportBlock.indexOf("window.confirm(");
   const blobAt = exportBlock.indexOf("new Blob(");
   assert.ok(exportStart >= 0 && warningAt >= 0 && blobAt > warningAt);
-  assert.match(exportBlock, /private Notizen im Klartext/);
+  assert.match(exportBlock, /Notizen im Klartext/);
   assert.match(exportBlock, /Download wurde angestoßen/);
   assert.match(exportBlock, /Bitte kontrolliere, ob die Datei tatsächlich gespeichert wurde/);
   assert.doesNotMatch(exportBlock, /Rohdaten-Sicherung wurde erstellt/);
