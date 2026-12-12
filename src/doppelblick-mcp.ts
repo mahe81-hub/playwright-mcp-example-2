@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
+import { createMailboxHttpHandler } from "./bridge-http";
 import {
   listClaudeTasks,
   readThread,
@@ -95,7 +96,7 @@ const mailboxHttpHandler = createMailboxHttpHandler(env.OAUTH_KV);
  * after OAuthProvider has validated the bearer token for the /mcp resource.
  */
 export const doppelblickMcpHandler = {
-  fetch(request: Request, bindings: unknown) {
+  fetch(request: Request, bindings: unknown, _ctx: ExecutionContext) {
     const pathname = new URL(request.url).pathname;
     if (pathname === "/mcp/app" || pathname.startsWith("/mcp/app/")) {
       return mailboxHttpHandler.fetch(request);
