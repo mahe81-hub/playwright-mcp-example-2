@@ -58,11 +58,12 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 - Der Scanner validiert JSON-Skalartokens (insbesondere Zahlen, `true`, `false`, `null`) vor der Duplikatklassifikation. Damit wird ein zuvor gefundener doppelter Schlüssel nicht fälschlich als solcher gemeldet, wenn später ein ungültiger Skalar folgt.
 - Importdateien werden mit fataler UTF-8-Dekodierung gelesen. Ungültige Bytefolgen werden nicht stillschweigend durch Ersatzzeichen umgewandelt.
 - Bei einem fehlgeschlagenen Restore wird vor einem Rollback-Schreibversuch zuerst geprüft, ob der vorherige Rohwert bereits unverändert vorhanden ist. Das vermeidet einen unnötigen Schreibversuch, etwa nach einem Quota-Fehler.
+- Die Rollback-Verifikation liegt als Core-Funktion vor und ist mit Storage-Mocks getestet: unveränderter Altwert ohne Schreibzugriff, Wiederherstellung eines geänderten Werts, Entfernung bei zuvor fehlendem Schlüssel sowie Lese-/Schreibfehler.
 - Die Meta-CSP steht jetzt direkt nach der Zeichensatzdeklaration; Form-Übermittlungen sind gesperrt und Worker/Manifest sind auf dieselbe Herkunft begrenzt.
 
 ### Prüfstand des Review-Zweigs
 
-- 59 Core-Testfälle und 13 App-Vertragstests wurden aus den tatsächlich gespeicherten Branch-Dateien in einer isolierten V8-Ausführung ausgeführt: **72 bestanden, 0 fehlgeschlagen**.
+- 64 Core-Testfälle und 13 App-Vertragstests wurden aus den tatsächlich gespeicherten Branch-Dateien in einer isolierten V8-Ausführung ausgeführt: **77 bestanden, 0 fehlgeschlagen**.
 - Zusätzlich wurden `app.js` und `sw.js` syntaktisch geparst: **2 bestanden**.
 - Ergänzend: 12.000 deterministische Mutationsfälle gegen `parseStored`: **0 Ausnahmen, 0 fälschlich als Duplikat klassifizierte ungültige JSON-Texte, 0 ungültige Texte angenommen**. Ein zusätzlicher Test mit 100.000 Verschachtelungsebenen wurde kontrolliert als `invalid-json` abgewiesen.
 - Dies war ein V8-Kompatibilitätstestlauf, nicht der native Aufruf `node --test`. Die native Node-Testausführung ist noch offen.
