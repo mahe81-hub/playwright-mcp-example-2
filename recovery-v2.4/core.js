@@ -111,7 +111,7 @@
     try {
       value();
       whitespace();
-      return index !== raw.length;
+      return false;
     } catch (error) {
       return error.message === "duplicate-key";
     }
