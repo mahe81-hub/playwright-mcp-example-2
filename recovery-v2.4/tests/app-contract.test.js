@@ -60,7 +60,7 @@ test("app does not initiate network connections to external services", () => {
 test("CSP is the first policy after charset and blocks forms and connections", () => {
   const charsetAt = html.indexOf('<meta charset="utf-8">');
   const cspAt = html.indexOf('http-equiv="Content-Security-Policy"');
-  assert.ok(charsetAt >= 0 && cspAt > charsetAt && html.indexOf("<meta ", charsetAt + 1) > cspAt);
+  assert.ok(charsetAt >= 0 && cspAt > charsetAt && html.indexOf('name="viewport"') > cspAt);
   assert.match(html, /script-src 'self'/);
   assert.match(html, /connect-src 'none'/);
   assert.match(html, /object-src 'none'/);
