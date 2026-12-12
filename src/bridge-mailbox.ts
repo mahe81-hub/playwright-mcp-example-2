@@ -27,13 +27,22 @@ export interface DoppelblickThread {
 export interface MailboxStore {
   get<T = unknown>(key: string, type: "json"): Promise<T | null>;
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
-  list(options: { prefix: string; limit?: number }): Promise<{ keys: Array<{ name: string }> }>;
+  list(options: {
+    prefix: string;
+    limit?: number;
+    cursor?: string;
+  }): Promise<{
+    keys: Array<{ name: string }>;
+    list_complete: boolean;
+    cursor?: string;
+  }>;
 }
 
 const PREFIX = "doppelblick:thread:";
 const THREAD_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_BODY_CHARS = 20_000;
 const MAX_EVENTS = 40;
+const MAX_LIST_PAGES = 1_000;
 
 function cleanBody(value: unknown): string {
   if (typeof value !== "string") throw new Error("Nachricht muss Text sein.");
@@ -44,7 +53,11 @@ function cleanBody(value: unknown): string {
 }
 
 function threadKey(id: string): string {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Ungültige Thread-ID.");
+  // IDs are generated with crypto.randomUUID(); reject malformed IDs before
+  // constructing a storage key so callers cannot address arbitrary KV keys.
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error("Ungültige Thread-ID.");
+  }
   return PREFIX + id;
 }
 
@@ -60,6 +73,7 @@ export async function createThread(
   store: MailboxStore,
   message: unknown,
 ): Promise<DoppelblickThread> {
+  const body = cleanBody(message);
   const now = new Date().toISOString();
   const thread: DoppelblickThread = {
     id: crypto.randomUUID(),
@@ -70,7 +84,7 @@ export async function createThread(
       id: crypto.randomUUID(),
       from: "user",
       kind: "task",
-      body: cleanBody(message),
+      body,
       createdAt: now,
     }],
   };
@@ -78,17 +92,41 @@ export async function createThread(
   return thread;
 }
 
-/** List open Claude tasks. KV list order is not treated as a correctness guarantee. */
+/**
+ * List every open Claude task across KV pages. KV list ordering is not a
+ * correctness guarantee; the returned tasks are sorted by creation time.
+ */
 export async function listClaudeTasks(store: MailboxStore): Promise<DoppelblickThread[]> {
-  const listed = await store.list({ prefix: PREFIX, limit: 100 });
-  const threads = await Promise.all(listed.keys.map(async ({ name }) =>
-    store.get<DoppelblickThread>(name, "json")
-  ));
-  return threads
-    .filter((thread): thread is DoppelblickThread =>
-      !!thread && thread.status === "waiting_for_claude"
-    )
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const tasks: DoppelblickThread[] = [];
+  let cursor: string | undefined;
+  const seenCursors = new Set<string>();
+
+  for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+    const listed = await store.list({
+      prefix: PREFIX,
+      limit: 1_000,
+      ...(cursor ? { cursor } : {}),
+    });
+
+    const threads = await Promise.all(listed.keys.map(({ name }) =>
+      store.get<DoppelblickThread>(name, "json")
+    ));
+    for (const thread of threads) {
+      if (thread?.status === "waiting_for_claude") tasks.push(thread);
+    }
+
+    if (listed.list_complete) {
+      return tasks.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    }
+
+    if (!listed.cursor || seenCursors.has(listed.cursor)) {
+      throw new Error("KV-Liste konnte nicht vollständig gelesen werden (ungültiger Cursor).");
+    }
+    seenCursors.add(listed.cursor);
+    cursor = listed.cursor;
+  }
+
+  throw new Error("KV-Liste überschreitet das sichere Seitenlimit.");
 }
 
 /** Add Claude's independent analysis or challenge and hand the thread back to ChatGPT. */
@@ -98,6 +136,10 @@ export async function submitClaudeReview(
   body: unknown,
   kind: "analysis" | "challenge" | "revision" = "analysis",
 ): Promise<DoppelblickThread> {
+  if (!["analysis", "challenge", "revision"].includes(kind)) {
+    throw new Error("Ungültiger Nachrichtentyp für Claude.");
+  }
+  const clean = cleanBody(body);
   const key = threadKey(id);
   const thread = await store.get<DoppelblickThread>(key, "json");
   if (!thread) throw new Error("Thread nicht gefunden oder abgelaufen.");
@@ -107,7 +149,7 @@ export async function submitClaudeReview(
     id: crypto.randomUUID(),
     from: "claude",
     kind,
-    body: cleanBody(body),
+    body: clean,
     createdAt: new Date().toISOString(),
   });
   thread.status = "waiting_for_chatgpt";
@@ -129,6 +171,7 @@ export async function completeThread(
   id: string,
   finalAnswer: unknown,
 ): Promise<DoppelblickThread> {
+  const clean = cleanBody(finalAnswer);
   const key = threadKey(id);
   const thread = await store.get<DoppelblickThread>(key, "json");
   if (!thread) throw new Error("Thread nicht gefunden oder abgelaufen.");
@@ -138,7 +181,7 @@ export async function completeThread(
     id: crypto.randomUUID(),
     from: "chatgpt",
     kind: "final",
-    body: cleanBody(finalAnswer),
+    body: clean,
     createdAt: new Date().toISOString(),
   });
   thread.status = "complete";
