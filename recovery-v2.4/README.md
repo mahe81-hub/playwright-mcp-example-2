@@ -35,6 +35,13 @@
 - Keine RuFlo-Funktion wurde verwendet oder verifiziert.
 - Kein Merge, keine PR-Erstellung, kein Deployment, keine Installation, keine API-Aufrufe und keine kostenpflichtigen Aktionen.
 
+## v2.4.1 – zusätzliche Integritätsprüfung
+
+- Ergänzt: JSON-Importe werden vor `JSON.parse` auf doppelte Objektschlüssel geprüft. Das ist nötig, weil `JSON.parse` doppelte Schlüssel sonst stillschweigend auf den letzten Wert reduziert.
+- Doppelte Schlüssel werden auch nach Escape-Dekodierung erkannt (z. B. `id` und `\\u0069d`) und sowohl auf Gesprächs- als auch auf Nachrichtenebene abgewiesen.
+- Die Prüfung verändert oder repariert keine Eingabedaten; mehrdeutige Sicherungen werden abgewiesen und können weiterhin als unveränderte Rohdaten exportiert werden.
+- Neuer isolierter Branch: `doppelblick-recovery-v2.4.1-integrity`. Keine Änderung an `main`, PR #26 oder produktiven Pages-Dateien.
+
 ## Teststatus
 
 Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` umfassen 44 Testfälle. In diesem Arbeitslauf wurden 44 entsprechende lokale Node-Prüfungen (37 Core-Logiktests und 7 App-Vertragsprüfungen) auf lokal rekonstruierten Arbeitskopien der Branch-Logik ausgeführt: **44 bestanden, 0 fehlgeschlagen**; außerdem liefen `node --check` für die rekonstruierten `core.js`- und `app.js`-Dateien erfolgreich. Einschränkung: Das Repository wurde in dieser Umgebung nicht per Git ausgecheckt; der Testlauf erfolgte nicht direkt auf den unveränderten GitHub-Dateien. Die im Branch gespeicherten Testdateien gelten daher weiterhin als noch nicht direkt im Repository ausgeführt. Vor einer Freigabe müssen die Branch-Dateien selbst mit `node --test recovery-v2.4/tests/core.test.js recovery-v2.4/tests/app-contract.test.js` ausgeführt und der vollständige Browser-/iPhone-Testplan abgearbeitet werden.
