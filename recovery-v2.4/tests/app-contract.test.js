@@ -4,6 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
 
 test("app delegates handoff filtering and formatting to the tested Core implementation", () => {
   assert.match(app, /DoppelblickCore\.handoffMessages\(conversation\.messages\)/);
@@ -46,4 +48,29 @@ test("mobile stylesheet sets 44px minimum touch targets", () => {
 test("import decodes UTF-8 strictly and rejects malformed byte sequences", () => {
   assert.match(app, /new TextDecoder\(["']utf-8["'],\s*\{\s*fatal:\s*true\s*\}\)/);
   assert.match(app, /decode\(await file\.arrayBuffer\(\)\)/);
+});
+
+test("app renders user-controlled content without HTML parsing or dynamic code execution", () => {
+  assert.doesNotMatch(app, /\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/);
+  assert.doesNotMatch(app, /\b(?:eval|new Function)\s*\(/);
+});
+test("app does not initiate network connections to external services", () => {
+  assert.doesNotMatch(app, /\b(?:fetch|XMLHttpRequest|WebSocket|sendBeacon)\b/);
+});
+test("CSP is the first policy after charset and blocks forms and connections", () => {
+  const charsetAt = html.indexOf('<meta charset="utf-8">');
+  const cspAt = html.indexOf('http-equiv="Content-Security-Policy"');
+  assert.ok(charsetAt >= 0 && cspAt > charsetAt && html.indexOf("<meta ", charsetAt + 1) > cspAt);
+  assert.match(html, /script-src 'self'/);
+  assert.match(html, /connect-src 'none'/);
+  assert.match(html, /object-src 'none'/);
+  assert.match(html, /form-action 'none'/);
+  assert.match(html, /worker-src 'self'/);
+  assert.match(html, /manifest-src 'self'/);
+});
+test("service worker caches only the local application shell and never user backup data", () => {
+  assert.match(sw, /const ASSETS = \["\.\/",);
+  assert.match(sw, /if \(request\.method !== "GET"\) return/);
+  assert.match(sw, /if \(url\.origin !== self\.location\.origin\) return/);
+  assert.doesNotMatch(sw, /localStorage|indexedDB|backup|export-data/i);
 });
