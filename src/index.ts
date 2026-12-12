@@ -22,7 +22,7 @@ const playwrightMcpHandler = PlaywrightMCP.serve("/mcp");
 const mcpHandler = {
   fetch(request, bindings, ctx) {
     const pathname = new URL(request.url).pathname;
-    if (pathname === "/mcp/doppelblick") {
+    if (pathname === "/mcp/doppelblick" || pathname === "/mcp/app" || pathname.startsWith("/mcp/app/")) {
       return doppelblickMcpHandler.fetch(request, bindings);
     }
     if (pathname === "/mcp") {
