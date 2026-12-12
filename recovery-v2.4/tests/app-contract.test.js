@@ -94,3 +94,16 @@ test("normal conversation writes are read back and restored on mismatch", () => 
   assert.match(persist, /DoppelblickCore\.restoreStorageValue\(localStorage, STORAGE_KEY, previousRaw\)/);
   assert.match(persist, /storageSnapshot = verifiedRaw/);
 });
+
+test("backup export warns about plaintext before starting and does not claim save success", () => {
+  const exportStart = app.indexOf('document.querySelector("#export-data")');
+  const importStart = app.indexOf("const importInput", exportStart);
+  const exportBlock = app.slice(exportStart, importStart);
+  const warningAt = exportBlock.indexOf("window.confirm(");
+  const blobAt = exportBlock.indexOf("new Blob(");
+  assert.ok(exportStart >= 0 && warningAt >= 0 && blobAt > warningAt);
+  assert.match(exportBlock, /private Notizen im Klartext/);
+  assert.match(exportBlock, /Download wurde angestoßen/);
+  assert.match(exportBlock, /Bitte kontrolliere, ob die Datei tatsächlich gespeichert wurde/);
+  assert.doesNotMatch(exportBlock, /Rohdaten-Sicherung wurde erstellt/);
+});
