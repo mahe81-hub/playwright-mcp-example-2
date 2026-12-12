@@ -42,10 +42,86 @@
     }
     return { ok: true, value };
   }
+
+  // JSON.parse silently accepts duplicate object keys and keeps only the last value.
+  // Scan the JSON structure first so a backup with ambiguous keys is rejected, not normalized.
+  function hasDuplicateJsonKeys(raw) {
+    let index = 0;
+    function whitespace() {
+      while (index < raw.length && /\s/.test(raw[index])) index++;
+    }
+    function stringToken() {
+      const start = index;
+      if (raw[index] !== '"') throw new Error("expected-string");
+      index++;
+      while (index < raw.length) {
+        const char = raw[index++];
+        if (char === '"') return JSON.parse(raw.slice(start, index));
+        if (char === "\\") {
+          if (index >= raw.length) throw new Error("invalid-escape");
+          index++;
+        } else if (char.charCodeAt(0) < 0x20) {
+          throw new Error("invalid-string");
+        }
+      }
+      throw new Error("unterminated-string");
+    }
+    function value() {
+      whitespace();
+      const char = raw[index];
+      if (char === "{") {
+        index++;
+        whitespace();
+        const keys = new Set();
+        if (raw[index] === "}") { index++; return; }
+        while (index < raw.length) {
+          whitespace();
+          const key = stringToken();
+          if (keys.has(key)) throw new Error("duplicate-key");
+          keys.add(key);
+          whitespace();
+          if (raw[index++] !== ":") throw new Error("expected-colon");
+          value();
+          whitespace();
+          const separator = raw[index++];
+          if (separator === "}") return;
+          if (separator !== ",") throw new Error("expected-object-separator");
+        }
+        throw new Error("unterminated-object");
+      }
+      if (char === "[") {
+        index++;
+        whitespace();
+        if (raw[index] === "]") { index++; return; }
+        while (index < raw.length) {
+          value();
+          whitespace();
+          const separator = raw[index++];
+          if (separator === "]") return;
+          if (separator !== ",") throw new Error("expected-array-separator");
+        }
+        throw new Error("unterminated-array");
+      }
+      if (char === '"') { stringToken(); return; }
+      const start = index;
+      while (index < raw.length && raw[index] !== "," && raw[index] !== "]"
+        && raw[index] !== "}" && !/\s/.test(raw[index])) index++;
+      if (start === index) throw new Error("invalid-value");
+    }
+    try {
+      value();
+      whitespace();
+      return false;
+    } catch (error) {
+      return error.message === "duplicate-key";
+    }
+  }
+
   function parseStored(raw) {
     if (raw === null) return { ok: true, value: [] };
     if (typeof raw !== "string") return { ok: false, reason: "invalid-raw" };
     try {
+      if (hasDuplicateJsonKeys(raw)) return { ok: false, reason: "duplicate-json-key" };
       return validateConversations(JSON.parse(raw));
     } catch {
       return { ok: false, reason: "invalid-json" };
