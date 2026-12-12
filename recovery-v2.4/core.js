@@ -86,6 +86,10 @@
         && raw[index] !== "}" && raw[index] !== " " && raw[index] !== "\t"
         && raw[index] !== "\n" && raw[index] !== "\r") index++;
       if (start === index) throw new Error("invalid-value");
+      const token = raw.slice(start, index);
+      if (!/^(?:true|false|null|-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)$/.test(token)) {
+        throw new Error("invalid-value");
+      }
     }
     function objectValue(depth) {
       index++;
