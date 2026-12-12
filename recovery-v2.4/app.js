@@ -36,9 +36,12 @@ function persist() {
       : "Speicherfehler: Vorhandene lokale Daten werden nicht überschrieben. Bitte zuerst die Rohdaten sichern oder prüfen.";
     return false;
   }
+
+  let previousRaw = null;
+  let writeAttempted = false;
   try {
-    const currentRaw = localStorage.getItem(STORAGE_KEY);
-    if (currentRaw !== storageSnapshot) {
+    previousRaw = localStorage.getItem(STORAGE_KEY);
+    if (previousRaw !== storageSnapshot) {
       storageConflict = true;
       copyStatus.textContent = "Speicherkonflikt erkannt. Deine Änderung wurde nicht gespeichert; bitte schließe die App vollständig und öffne sie erneut (im Browser alternativ den Tab neu laden) und prüfe dann die Daten.";
       return false;
@@ -49,11 +52,34 @@ function persist() {
       copyStatus.textContent = "Speichern blockiert: Die Daten bestehen die strenge Integritätsprüfung nicht.";
       return false;
     }
+
+    // A successful setItem call is not treated as proof that the exact bytes
+    // are now stored. Read back and compare before updating the snapshot.
+    writeAttempted = true;
     localStorage.setItem(STORAGE_KEY, nextRaw);
-    storageSnapshot = nextRaw;
+    const verifiedRaw = localStorage.getItem(STORAGE_KEY);
+    if (verifiedRaw !== nextRaw) {
+      const restored = window.DoppelblickCore.restoreStorageValue(localStorage, STORAGE_KEY, previousRaw);
+      storageConflict = true;
+      storageLoadError = !restored;
+      copyStatus.textContent = restored
+        ? "Speichern nicht verifiziert: Der vorherige Speicherstand wurde wiederhergestellt. Bitte schließe die App vollständig und öffne sie erneut (im Browser alternativ den Tab neu laden)."
+        : "KRITISCH: Speichern und Wiederherstellung des vorherigen Speicherstands konnten nicht bestätigt werden. Bitte keine weiteren Änderungen vornehmen und vorhandene Sicherungen bewahren.";
+      return false;
+    }
+    storageSnapshot = verifiedRaw;
     return true;
   } catch {
-    copyStatus.textContent = "Speichern fehlgeschlagen. Die Änderung wurde zurückgenommen; bitte lokalen Speicher prüfen.";
+    if (writeAttempted) {
+      const restored = window.DoppelblickCore.restoreStorageValue(localStorage, STORAGE_KEY, previousRaw);
+      storageConflict = true;
+      storageLoadError = !restored;
+      copyStatus.textContent = restored
+        ? "Speichern fehlgeschlagen. Der vorherige Speicherstand wurde wiederhergestellt; bitte schließe die App vollständig und öffne sie erneut (im Browser alternativ den Tab neu laden)."
+        : "KRITISCH: Speichern fehlgeschlagen und der vorherige Speicherstand konnte nicht bestätigt wiederhergestellt werden. Bitte keine weiteren Änderungen vornehmen und vorhandene Sicherungen bewahren.";
+    } else {
+      copyStatus.textContent = "Speichern fehlgeschlagen. Die Änderung wurde zurückgenommen; bitte lokalen Speicher prüfen.";
+    }
     return false;
   }
 }
