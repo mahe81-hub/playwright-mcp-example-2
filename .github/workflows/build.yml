@@ -49,3 +49,5 @@ jobs:
         run: npm run test:bundle
       - name: Test MCP request guard
         run: npm run test:security
+      - name: Test Doppelblick Recovery app
+        run: node --test recovery-v2.4/tests/*.test.js
