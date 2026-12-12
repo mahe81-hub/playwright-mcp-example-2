@@ -69,7 +69,7 @@ test("CSP is the first policy after charset and blocks forms and connections", (
   assert.match(html, /manifest-src 'self'/);
 });
 test("service worker caches only the local application shell and never user backup data", () => {
-  assert.match(sw, /const ASSETS = \["\.\/",);
+  assert.ok(sw.includes('const ASSETS = ["./"'));
   assert.match(sw, /if \(request\.method !== "GET"\) return/);
   assert.match(sw, /if \(url\.origin !== self\.location\.origin\) return/);
   assert.doesNotMatch(sw, /localStorage|indexedDB|backup|export-data/i);
