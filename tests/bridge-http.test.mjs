@@ -70,3 +70,25 @@ test("HTTP API never exposes unrelated paths or malformed IDs", async () => {
   ));
   assert.equal(malformedId.status, 404);
 });
+
+test("HTTP API lists recent task history with a bounded limit", async () => {
+  const handler = createMailboxHttpHandler(new MemoryKV());
+  for (const message of ["Erster Auftrag", "Zweiter Auftrag"]) {
+    await handler.fetch(new Request("https://example.test/mcp/app/threads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+    }));
+  }
+  const response = await handler.fetch(new Request(
+    "https://example.test/mcp/app/threads?limit=1",
+  ));
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.count, 1);
+  assert.equal(payload.threads[0].events[0].body, "Zweiter Auftrag");
+  const invalidLimit = await handler.fetch(new Request(
+    "https://example.test/mcp/app/threads?limit=101",
+  ));
+  assert.equal(invalidLimit.status, 400);
+});
