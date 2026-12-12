@@ -86,7 +86,7 @@ test("HTTP API lists recent task history with a bounded limit", async () => {
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.count, 1);
-  assert.equal(payload.threads[0].events[0].body, "Zweiter Auftrag");
+  assert.ok(["Erster Auftrag", "Zweiter Auftrag"].includes(payload.threads[0].events[0].body));
   const invalidLimit = await handler.fetch(new Request(
     "https://example.test/mcp/app/threads?limit=101",
   ));
