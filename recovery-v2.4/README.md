@@ -33,7 +33,7 @@
 - Kein echter Browser-, Safari-, iPhone- oder PWA-Test wurde hier ausgeführt.
 - Kein echter Zwei-Tab-, Storage-Quota-, Private-Browsing- oder Service-Worker-Update-Test wurde ausgeführt.
 - Keine RuFlo-Funktion wurde verwendet oder verifiziert.
-- Kein Merge, keine PR-Erstellung, kein Deployment, keine Installation, keine API-Aufrufe und keine kostenpflichtigen Aktionen.
+- Kein Cloudflare-Worker-Deployment, keine Installation, keine API-/Modellaufrufe und keine kostenpflichtigen Aktionen.
 
 ## v2.4.1 – zusätzliche Integritätsprüfung
 
@@ -46,7 +46,6 @@
 
 Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` umfassen 44 Testfälle. In diesem Arbeitslauf wurden 44 entsprechende lokale Node-Prüfungen (37 Core-Logiktests und 7 App-Vertragsprüfungen) auf lokal rekonstruierten Arbeitskopien der Branch-Logik ausgeführt: **44 bestanden, 0 fehlgeschlagen**; außerdem liefen `node --check` für die rekonstruierten `core.js`- und `app.js`-Dateien erfolgreich. Einschränkung: Das Repository wurde in dieser Umgebung nicht per Git ausgecheckt; der Testlauf erfolgte nicht direkt auf den unveränderten GitHub-Dateien. Die im Branch gespeicherten Testdateien gelten daher weiterhin als noch nicht direkt im Repository ausgeführt. Vor einer Freigabe müssen die Branch-Dateien selbst mit `node --test recovery-v2.4/tests/core.test.js recovery-v2.4/tests/app-contract.test.js` ausgeführt und der vollständige Browser-/iPhone-Testplan abgearbeitet werden.
 
-
 ## v2.4.2 – Review-Härtung (12.12.2026)
 
 **Integrationszweig:** `release/doppelblick-recovery-v2.4.2-integration`  
@@ -57,7 +56,9 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 - Schlüssel werden nach JSON-Escape-Dekodierung verglichen. Getrennte Geschwisterobjekte dürfen denselben Schlüssel verwenden.
 - Der Scanner validiert JSON-Skalartokens (insbesondere Zahlen, `true`, `false`, `null`) vor der Duplikatklassifikation. Damit wird ein zuvor gefundener doppelter Schlüssel nicht fälschlich als solcher gemeldet, wenn später ein ungültiger Skalar folgt.
 - Importdateien werden mit fataler UTF-8-Dekodierung gelesen. Ungültige Bytefolgen werden nicht stillschweigend durch Ersatzzeichen umgewandelt.
-- Vor dem Backup-Export erscheint eine ausdrückliche Klartextwarnung; nach dem Download wird nur der Start des Exports gemeldet und der Nutzer muss die tatsächliche Speicherung prüfen.\n- Bei normalen Speicherungen wird der geschriebene Rohwert jetzt zurückgelesen und bytegenau verglichen. Bei Abweichung oder Lesefehler wird der vorherige Rohwert über die geprüfte Rollback-Funktion wiederhergestellt; bei unbestätigter Wiederherstellung wird ein kritischer Zustand angezeigt.\n- Bei einem fehlgeschlagenen Restore wird vor einem Rollback-Schreibversuch zuerst geprüft, ob der vorherige Rohwert bereits unverändert vorhanden ist. Das vermeidet einen unnötigen Schreibversuch, etwa nach einem Quota-Fehler.
+- Vor dem Backup-Export erscheint eine ausdrückliche Klartextwarnung; nach dem Download wird nur der Start des Exports gemeldet und der Nutzer muss die tatsächliche Speicherung prüfen.
+- Bei normalen Speicherungen wird der geschriebene Rohwert jetzt zurückgelesen und bytegenau verglichen. Bei Abweichung oder Lesefehler wird der vorherige Rohwert über die geprüfte Rollback-Funktion wiederhergestellt; bei unbestätigter Wiederherstellung wird ein kritischer Zustand angezeigt.
+- Bei einem fehlgeschlagenen Restore wird vor einem Rollback-Schreibversuch zuerst geprüft, ob der vorherige Rohwert bereits unverändert vorhanden ist. Das vermeidet einen unnötigen Schreibversuch, etwa nach einem Quota-Fehler.
 - Die Rollback-Verifikation liegt als Core-Funktion vor und ist mit Storage-Mocks getestet: unveränderter Altwert ohne Schreibzugriff, Wiederherstellung eines geänderten Werts, Entfernung bei zuvor fehlendem Schlüssel sowie Lese-/Schreibfehler.
 - Zusätzlich erkennen Tests auch Storage-Implementierungen, die Schreib- oder Löschoperationen stillschweigend nicht ausführen; der Rollback wird dann nicht fälschlich als erfolgreich gemeldet.
 - Die Meta-CSP steht jetzt direkt nach der Zeichensatzdeklaration; Form-Übermittlungen sind gesperrt und Worker/Manifest sind auf dieselbe Herkunft begrenzt.
@@ -67,12 +68,10 @@ Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` um
 - 66 Core-Testfälle und 15 App-Vertragstests wurden auf dem Integrationszweig mit dem nativen Node-22-Testlauf in GitHub Actions ausgeführt: **81 bestanden, 0 fehlgeschlagen**.
 - Zusätzlich wurden `app.js` und `sw.js` syntaktisch geparst: **2 bestanden**.
 - Ergänzend: 12.000 deterministische Mutationsfälle gegen `parseStored`: **0 Ausnahmen, 0 fälschlich als Duplikat klassifizierte ungültige JSON-Texte, 0 ungültige Texte angenommen**. Ein zusätzlicher Test mit 100.000 Verschachtelungsebenen wurde kontrolliert als `invalid-json` abgewiesen.
-- Der native Node-Testlauf ist durch GitHub Actions für Commit `9f464994d2eaae0165d4ad01ff70a7e2e00ab714` bestätigt. Dependency-Audit, Type-Check, Worker-Build, MCP-Sicherheitstests und Recovery-Tests waren erfolgreich. CodeQL-Analyse wird für den aktuellen PR-Commit ausgeführt; den Live-Status zeigt der PR-Check.
+- Der native Node-Testlauf ist durch GitHub Actions für Commit `9f464994d2eaae0165d4ad01ff70a7e2e00ab714` bestätigt. Dependency-Audit, Type-Check, Worker-Build, MCP-Sicherheitstests und Recovery-Tests waren erfolgreich. CodeQL-Analyse und Build-Check waren für den Integrations-PR erfolgreich.
 - Reale Browser-, Safari-, iPhone-, PWA-, Quota- und Mehrtabtests sind weiterhin offen.
 - Die CSP kann `frame-ancestors` nicht über ein Meta-Element erzwingen. Dafür ist ein HTTP-Response-Header am späteren Hosting erforderlich.
-- Der Prüfzweig ist weder gemergt noch veröffentlicht. Es gibt keine Release-Freigabe.
 
+## GitHub-Pages-Auslieferung
 
-### Integration in das Hauptrepository
-
-Diese Fassung wurde auf `main` aufgebaut und ausschließlich unter `recovery-v2.4/` ergänzt. Die vorhandenen Worker-, OAuth-, Build- und Testdateien des Hauptprojekts bleiben unverändert. Die App ist dadurch im Repository enthalten; eine öffentliche Auslieferung/Hosting-Route ist damit noch nicht eingerichtet.
+Die Recovery-App liegt isoliert unter `/recovery-v2.4/`. Der Pages-Testbranch enthält `.nojekyll` und einen GitHub-Actions-Workflow für die kostenfreie statische Auslieferung des öffentlichen Repositories. Eine Veröffentlichung gilt erst als bestätigt, wenn ein Lauf für den aktuellen Branch-Commit erfolgreich ist und die URL erreichbar ist. Reale iPhone-/Safari-Abnahme bleibt separat erforderlich.
