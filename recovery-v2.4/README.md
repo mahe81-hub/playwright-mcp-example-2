@@ -45,3 +45,24 @@
 ## Teststatus
 
 Die Regressionstests in `tests/core.test.js` und `tests/app-contract.test.js` umfassen 44 Testfälle. In diesem Arbeitslauf wurden 44 entsprechende lokale Node-Prüfungen (37 Core-Logiktests und 7 App-Vertragsprüfungen) auf lokal rekonstruierten Arbeitskopien der Branch-Logik ausgeführt: **44 bestanden, 0 fehlgeschlagen**; außerdem liefen `node --check` für die rekonstruierten `core.js`- und `app.js`-Dateien erfolgreich. Einschränkung: Das Repository wurde in dieser Umgebung nicht per Git ausgecheckt; der Testlauf erfolgte nicht direkt auf den unveränderten GitHub-Dateien. Die im Branch gespeicherten Testdateien gelten daher weiterhin als noch nicht direkt im Repository ausgeführt. Vor einer Freigabe müssen die Branch-Dateien selbst mit `node --test recovery-v2.4/tests/core.test.js recovery-v2.4/tests/app-contract.test.js` ausgeführt und der vollständige Browser-/iPhone-Testplan abgearbeitet werden.
+
+
+## v2.4.2 – Review-Härtung (12.12.2026)
+
+**Prüfzweig:** `review/recovery-v2.4.2-scanner-hardening`  
+**Ausgangscommit:** `d854bd7efd5ac6112f428d0e1c9dc4a5c6fd6ff5`
+
+- Der JSON-Scanner begrenzt die gleichzeitig geöffneten JSON-Objekte und Arrays auf 64 Ebenen (Wurzel eingeschlossen). Die Grenze gilt einheitlich für Objekt-, Array- und gemischte Verschachtelung.
+- Doppelte Schlüssel werden erst gemeldet, wenn der vollständige JSON-Text syntaktisch durchlaufen wurde. Fehlerhafte oder abgeschnittene Dokumente bleiben `invalid-json`; ein vorher gefundener doppelter Schlüssel macht sie nicht zu gültigem Duplikat-JSON.
+- Schlüssel werden nach JSON-Escape-Dekodierung verglichen. Getrennte Geschwisterobjekte dürfen denselben Schlüssel verwenden.
+- Importdateien werden mit fataler UTF-8-Dekodierung gelesen. Ungültige Bytefolgen werden nicht stillschweigend durch Ersatzzeichen umgewandelt.
+- Die Meta-CSP steht jetzt direkt nach der Zeichensatzdeklaration; Form-Übermittlungen sind gesperrt und Worker/Manifest sind auf dieselbe Herkunft begrenzt.
+
+### Prüfstand des Review-Zweigs
+
+- 56 Core-Testfälle und 8 App-Vertragstests wurden aus den tatsächlich gespeicherten Branch-Dateien in einer isolierten V8-Ausführung ausgeführt: **64 bestanden, 0 fehlgeschlagen**.
+- Zusätzlich wurden `app.js` und `sw.js` syntaktisch geparst: **2 bestanden**.
+- Dies war ein V8-Kompatibilitätstestlauf, nicht der native Aufruf `node --test`. Die native Node-Testausführung ist noch offen.
+- Reale Browser-, Safari-, iPhone-, PWA-, Quota- und Mehrtabtests sind weiterhin offen.
+- Die CSP kann `frame-ancestors` nicht über ein Meta-Element erzwingen. Dafür ist ein HTTP-Response-Header am späteren Hosting erforderlich.
+- Der Prüfzweig ist weder gemergt noch veröffentlicht. Es gibt keine Release-Freigabe.
