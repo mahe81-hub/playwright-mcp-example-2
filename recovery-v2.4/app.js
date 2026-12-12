@@ -289,15 +289,26 @@ document.querySelector("#export-data").addEventListener("click", () => {
       : "Es sind keine gespeicherten oder im Arbeitsspeicher vorhandenen Gespräche vorhanden. Es wurde keine leere Sicherung erzeugt.";
     return;
   }
-  const blob = new Blob([payload.raw], { type: payload.format === "json" ? "application/json;charset=utf-8" : "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "doppelblick-sicherung-" + new Date().toISOString().slice(0, 10) + "." + payload.format;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (!window.confirm("Die Sicherungsdatei kann den vollständigen Gesprächsverlauf einschließlich privater Notizen im Klartext enthalten. Sie ist nicht verschlüsselt. Nur fortfahren, wenn du sie sicher speichern kannst.")) {
+    copyStatus.textContent = "Export abgebrochen. Die lokalen Originaldaten wurden nicht verändert.";
+    return;
+  }
+
+  try {
+    const blob = new Blob([payload.raw], { type: payload.format === "json" ? "application/json;charset=utf-8" : "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "doppelblick-sicherung-" + new Date().toISOString().slice(0, 10) + "." + payload.format;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch {
+    copyStatus.textContent = "Der Browser konnte den Export nicht starten. Die lokalen Originaldaten wurden nicht verändert.";
+    return;
+  }
+
   const noteCount = conversations.reduce((sum, item) => sum + item.messages.filter((message) => message.role === "note").length, 0);
   const sourceNotice = payload.source === "memory"
     ? " ACHTUNG: Export aus dem Arbeitsspeicher, nicht aus localStorage; nach einem Neuladen können diese Daten verloren sein."
@@ -305,7 +316,10 @@ document.querySelector("#export-data").addEventListener("click", () => {
   const privacyNotice = noteCount
     ? " Die Sicherung enthält " + noteCount + " private Notiz(en) im Klartext. Nicht an KI-Dienste senden."
     : "";
-  copyStatus.textContent = (payload.valid ? "Rohdaten-Sicherung wurde erstellt." : "Beschädigte Rohdaten wurden unverändert als Textdatei exportiert.") + sourceNotice + privacyNotice;
+  const contentNotice = payload.valid
+    ? "Der Download wurde angestoßen."
+    : "Der unveränderte Export beschädigter Rohdaten als Textdatei wurde angestoßen.";
+  copyStatus.textContent = contentNotice + " Bitte kontrolliere, ob die Datei tatsächlich gespeichert wurde." + sourceNotice + privacyNotice;
 });
 
 const importInput = document.querySelector("#import-data");
