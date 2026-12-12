@@ -254,3 +254,51 @@ test("valid JSON number forms remain accepted by the scanner", () => {
     assert.deepEqual(Core.parseStored('{"n":' + token + ',"a":1,"a":2}'), {ok:false,reason:"duplicate-json-key"});
   }
 });
+
+test("rollback verification does not write when the previous value is already present", () => {
+  let writes = 0;
+  const storage = {
+    getItem: () => "old",
+    setItem: () => { writes++; },
+    removeItem: () => { writes++; }
+  };
+  assert.equal(Core.restoreStorageValue(storage, "key", "old"), true);
+  assert.equal(writes, 0);
+});
+test("rollback restores a changed value and verifies the result", () => {
+  let value = "new";
+  const storage = {
+    getItem: () => value,
+    setItem: (key, next) => { value = next; },
+    removeItem: () => { value = null; }
+  };
+  assert.equal(Core.restoreStorageValue(storage, "key", "old"), true);
+  assert.equal(value, "old");
+});
+test("rollback removes a key when the previous value was absent", () => {
+  let value = "new";
+  const storage = {
+    getItem: () => value,
+    setItem: (key, next) => { value = next; },
+    removeItem: () => { value = null; }
+  };
+  assert.equal(Core.restoreStorageValue(storage, "key", null), true);
+  assert.equal(value, null);
+});
+test("rollback reports false when storage cannot be read or restored", () => {
+  const storage = {
+    getItem: () => { throw new Error("SecurityError"); },
+    setItem: () => { throw new Error("QuotaExceededError"); },
+    removeItem: () => { throw new Error("SecurityError"); }
+  };
+  assert.equal(Core.restoreStorageValue(storage, "key", "old"), false);
+});
+test("rollback retries verification after a storage write exception", () => {
+  let reads = 0;
+  const storage = {
+    getItem: () => { reads++; if (reads === 1) throw new Error("transient"); return "old"; },
+    setItem: () => { throw new Error("QuotaExceededError"); },
+    removeItem: () => { throw new Error("SecurityError"); }
+  };
+  assert.equal(Core.restoreStorageValue(storage, "key", "old"), true);
+});
