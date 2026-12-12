@@ -129,6 +129,47 @@ export async function listClaudeTasks(store: MailboxStore): Promise<DoppelblickT
   throw new Error("KV-Liste überschreitet das sichere Seitenlimit.");
 }
 
+/** List recent threads for the authenticated iPhone app history view. */
+export async function listThreads(
+  store: MailboxStore,
+  limit = 50,
+): Promise<DoppelblickThread[]> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new Error("Ungültiges Verlaufslimit (1 bis 100).");
+  }
+
+  const threads: DoppelblickThread[] = [];
+  let cursor: string | undefined;
+  const seenCursors = new Set<string>();
+
+  for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+    const listed = await store.list({
+      prefix: PREFIX,
+      limit: 1_000,
+      ...(cursor ? { cursor } : {}),
+    });
+    const pageThreads = await Promise.all(listed.keys.map(({ name }) =>
+      store.get<DoppelblickThread>(name, "json")
+    ));
+    for (const thread of pageThreads) {
+      if (thread) threads.push(thread);
+    }
+
+    if (listed.list_complete) {
+      return threads
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .slice(0, limit);
+    }
+    if (!listed.cursor || seenCursors.has(listed.cursor)) {
+      throw new Error("KV-Verlauf konnte nicht vollständig gelesen werden (ungültiger Cursor).");
+    }
+    seenCursors.add(listed.cursor);
+    cursor = listed.cursor;
+  }
+
+  throw new Error("KV-Verlauf überschreitet das sichere Seitenlimit.");
+}
+
 /** Add Claude's independent analysis or challenge and hand the thread back to ChatGPT. */
 export async function submitClaudeReview(
   store: MailboxStore,
