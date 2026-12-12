@@ -20,7 +20,7 @@ test("import rechecks the storage snapshot after the confirmation dialog", () =>
 
 test("import size is checked before reading the file into memory", () => {
   const sizeAt = app.indexOf("file.size > MAX_IMPORT_FILE_BYTES");
-  const readAt = app.indexOf("await file.text()");
+  const readAt = app.indexOf("await file.arrayBuffer()");
   assert.ok(sizeAt >= 0 && readAt > sizeAt);
 });
 
