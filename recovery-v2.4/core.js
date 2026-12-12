@@ -44,11 +44,15 @@
   }
 
   // JSON.parse silently accepts duplicate object keys and keeps only the last value.
-  // Scan the JSON structure first so a backup with ambiguous keys is rejected, not normalized.
+  // Scan first so ambiguous keys are rejected before parsed objects can discard them.
+  // Depth counts simultaneously open JSON arrays/objects, including the root.
+  const MAX_JSON_DEPTH = 64;
   function hasDuplicateJsonKeys(raw) {
     let index = 0;
+    let duplicate = false;
     function whitespace() {
-      while (index < raw.length && /\s/.test(raw[index])) index++;
+      while (index < raw.length && (raw[index] === " " || raw[index] === "\t"
+        || raw[index] === "\n" || raw[index] === "\r")) index++;
     }
     function stringToken() {
       const start = index;
@@ -66,54 +70,63 @@
       }
       throw new Error("unterminated-string");
     }
-    function value() {
+    function value(depth) {
       whitespace();
       const char = raw[index];
-      if (char === "{") {
-        index++;
-        whitespace();
-        const keys = new Set();
-        if (raw[index] === "}") { index++; return; }
-        while (index < raw.length) {
-          whitespace();
-          const key = stringToken();
-          if (keys.has(key)) throw new Error("duplicate-key");
-          keys.add(key);
-          whitespace();
-          if (raw[index++] !== ":") throw new Error("expected-colon");
-          value();
-          whitespace();
-          const separator = raw[index++];
-          if (separator === "}") return;
-          if (separator !== ",") throw new Error("expected-object-separator");
-        }
-        throw new Error("unterminated-object");
-      }
-      if (char === "[") {
-        index++;
-        whitespace();
-        if (raw[index] === "]") { index++; return; }
-        while (index < raw.length) {
-          value();
-          whitespace();
-          const separator = raw[index++];
-          if (separator === "]") return;
-          if (separator !== ",") throw new Error("expected-array-separator");
-        }
-        throw new Error("unterminated-array");
+      if (char === "{" || char === "[") {
+        const nextDepth = depth + 1;
+        if (nextDepth > MAX_JSON_DEPTH) throw new Error("too-deep");
+        if (char === "{") objectValue(nextDepth);
+        else arrayValue(nextDepth);
+        return;
       }
       if (char === '"') { stringToken(); return; }
       const start = index;
       while (index < raw.length && raw[index] !== "," && raw[index] !== "]"
-        && raw[index] !== "}" && !/\s/.test(raw[index])) index++;
+        && raw[index] !== "}" && raw[index] !== " " && raw[index] !== "\t"
+        && raw[index] !== "\n" && raw[index] !== "\r") index++;
       if (start === index) throw new Error("invalid-value");
     }
-    try {
-      value();
+    function objectValue(depth) {
+      index++;
       whitespace();
-      return false;
+      const keys = new Set();
+      if (raw[index] === "}") { index++; return; }
+      while (index < raw.length) {
+        whitespace();
+        const key = stringToken();
+        if (keys.has(key)) duplicate = true;
+        keys.add(key);
+        whitespace();
+        if (raw[index++] !== ":") throw new Error("expected-colon");
+        value(depth);
+        whitespace();
+        const separator = raw[index++];
+        if (separator === "}") return;
+        if (separator !== ",") throw new Error("expected-object-separator");
+      }
+      throw new Error("unterminated-object");
+    }
+    function arrayValue(depth) {
+      index++;
+      whitespace();
+      if (raw[index] === "]") { index++; return; }
+      while (index < raw.length) {
+        value(depth);
+        whitespace();
+        const separator = raw[index++];
+        if (separator === "]") return;
+        if (separator !== ",") throw new Error("expected-array-separator");
+      }
+      throw new Error("unterminated-array");
+    }
+    try {
+      value(0);
+      whitespace();
+      return index === raw.length && duplicate;
     } catch (error) {
-      return error.message === "duplicate-key";
+      if (error && error.message === "too-deep") throw error;
+      return false;
     }
   }
 
