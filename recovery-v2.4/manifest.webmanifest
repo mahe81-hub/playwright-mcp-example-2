@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "Doppelblick – gemeinsamer Chat · Recovery v2.4",
+  "short_name": "Doppelblick",
+  "description": "Lokaler iPhone-Chat-Prototyp für ChatGPT und Claude.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f4f9",
+  "theme_color": "#111827"
+}
