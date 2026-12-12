@@ -6,10 +6,12 @@ on:
     branches:
       - main
       - security/oauth-github
+      - pages-iphone-test
   pull_request:
     branches:
       - main
       - security/oauth-github
+      - pages-iphone-test
 
 permissions:
   contents: read
