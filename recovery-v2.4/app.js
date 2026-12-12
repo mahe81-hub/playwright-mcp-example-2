@@ -243,8 +243,8 @@ async function shareFor(provider) {
         title: "Doppelblick – Gesprächsübergabe an " + provider,
         text
       });
-      copyStatus.textContent = "Teilen-Menü geöffnet bzw. Übergabe abgeschlossen. Wähle " + provider +
-        " im iPhone-Menü. " + (privateNoteCount ? privateNoteCount + " private Notiz(en) wurden ausgeschlossen." : "Private Notizen wurden ausgeschlossen.");
+      copyStatus.textContent = "Teilen-Vorgang beendet. Bitte prüfe in " + provider + ", ob der Text angekommen ist und sende ihn dort bei Bedarf selbst. Doppelblick kann nicht erkennen, ob die Ziel-App die Nachricht tatsächlich übernommen oder gesendet hat. " +
+        (privateNoteCount ? privateNoteCount + " private Notiz(en) wurden ausgeschlossen." : "Private Notizen wurden ausgeschlossen.");
       return;
     } catch (error) {
       if (error && error.name === "AbortError") {
