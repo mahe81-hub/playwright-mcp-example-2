@@ -219,6 +219,44 @@ function buildHandoffText(provider) {
   ].join("\n");
 }
 
+function startDoppelblick() {
+  const conversation = activeConversation();
+  if (!conversation || !conversation.messages.some((message) => message.role === "user")) {
+    copyStatus.textContent = "Schreibe zuerst deine Frage und füge sie dem Gespräch hinzu.";
+    return;
+  }
+  const transcript = conversation.messages.map((message) =>
+    message.author + ":\n" + message.text
+  ).join("\n\n").slice(-MAX_HANDOFF_CHARS);
+  const returnUrl = new URL(location.href);
+  returnUrl.search = "";
+  returnUrl.hash = "";
+  const payload = JSON.stringify({
+    question: transcript,
+    returnUrl: returnUrl.origin + returnUrl.pathname
+  });
+  const shortcutUrl = "shortcuts://run-shortcut?name=Doppelblick&input=text&text=" + encodeURIComponent(payload);
+  copyStatus.textContent = "Öffne den iPhone-Kurzbefehl „Doppelblick“ …";
+  // This navigation is intentionally triggered directly by the user's tap.
+  location.href = shortcutUrl;
+}
+
+function receiveDoppelblickResult() {
+  const params = new URLSearchParams(location.search);
+  const result = params.get("doppelblick_result");
+  const question = params.get("doppelblick_question");
+  if (!result) return;
+  if (!activeConversation()) createConversation();
+  if (question && !activeConversation().messages.some((message) => message.role === "user" && message.text === question)) {
+    addMessage("user", "Du", question);
+  }
+  addMessage("assistant", "Doppelblick · KI-Gegenprüfung", result);
+  params.delete("doppelblick_result");
+  params.delete("doppelblick_question");
+  const remaining = params.toString();
+  history.replaceState({}, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
+}
+
 async function handoffTo(provider) {
   const text = buildHandoffText(provider);
   if (!text) {
@@ -281,6 +319,7 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
   }
   render();
 });
+document.querySelector("#start-doppelblick").addEventListener("click", startDoppelblick);
 document.querySelector("#handoff-chatgpt").addEventListener("click", () => handoffTo("ChatGPT"));
 document.querySelector("#handoff-claude").addEventListener("click", () => handoffTo("Claude"));
 
@@ -319,6 +358,7 @@ document.querySelector("#compare-answers").addEventListener("click", compareStor
 
 if (!activeId) createConversation();
 else render();
+receiveDoppelblickResult();
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => {
