@@ -6,10 +6,13 @@ on:
     branches:
       - main
       - security/oauth-github
+      - doppelblick-mailbox-core
+      - fix/mailbox-bounded-list-and-tests
   pull_request:
     branches:
       - main
       - security/oauth-github
+      - doppelblick-mailbox-core
 
 permissions:
   contents: read
