@@ -20,16 +20,13 @@ class MemoryKV {
     this.values.set(key, value);
   }
 
-  async list({ prefix, limit = 1000, cursor }) {
+  listCalls = 0;
+  async list({ prefix, limit = 100 }) {
+    this.listCalls += 1;
     const all = [...this.values.keys()].filter((key) => key.startsWith(prefix)).sort();
-    const offset = cursor ? Number(cursor) : 0;
-    const keys = all.slice(offset, offset + limit).map((name) => ({ name }));
-    const nextOffset = offset + keys.length;
-    const list_complete = nextOffset >= all.length;
     return {
-      keys,
-      list_complete,
-      ...(list_complete ? {} : { cursor: String(nextOffset) }),
+      keys: all.slice(0, limit).map((name) => ({ name })),
+      list_complete: all.length <= limit,
     };
   }
 }
@@ -75,7 +72,7 @@ test("rejects oversized messages, malformed IDs, and invalid Claude event kinds"
   );
 });
 
-test("lists Claude tasks across multiple KV pages", async () => {
+test("bounds Claude task listing to one page and at most 100 KV reads", async () => {
   const store = new MemoryKV();
   for (let index = 0; index < 1_001; index += 1) {
     const id = crypto.randomUUID();
@@ -90,9 +87,11 @@ test("lists Claude tasks across multiple KV pages", async () => {
   }
 
   const tasks = await listClaudeTasks(store);
-  assert.equal(tasks.length, 1_001);
-  assert.equal(tasks[0].createdAt, new Date(0).toISOString());
-  assert.equal(tasks.at(-1).createdAt, new Date(1_000).toISOString());
+  assert.ok(tasks.length <= 50);
+  assert.equal(store.listCalls, 1);
+  assert.equal(await listClaudeTasks(store, 100).then((items) => items.length), 100);
+  await assert.rejects(() => listClaudeTasks(store, 101), /limit/);
+  assert.equal(store.listCalls, 2);
 });
 
 test("rejects a repeated or missing KV pagination cursor instead of silently truncating", async () => {
