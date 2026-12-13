@@ -44,22 +44,29 @@
         </div>
 
         <div id="notice" class="prototype-notice" role="status">
-          <strong>Manueller Zwei-Modell-Arbeitsplatz – ohne API-Kosten.</strong>
-          <span>Doppelblick verbindet sich nicht automatisch mit den KI-Konten. Kopiere den Auftrag zu ChatGPT oder Claude, füge die Antwort hier ein und übergib anschließend den gesamten Verlauf an den anderen Dienst zur Gegenprüfung. Es gibt keine Modell-API-Aufrufe und keine automatische Übertragung.</span>
+          <strong>Dein gemeinsamer KI-Prüfplatz.</strong>
+          <span>Nach einmaliger Einrichtung kann ein iPhone-Kurzbefehl ChatGPT und Claude nacheinander befragen, ihre Antworten gegenseitig prüfen lassen und das Ergebnis hierher zurückgeben. Keine eigenen API-Schlüssel oder Server erforderlich. Die Modellnutzung zählt zu deinen jeweiligen kostenlosen Nutzungslimits.</span>
         </div>
 
         <div id="messages" class="messages" aria-live="polite" aria-label="Nachrichtenverlauf"></div>
 
-        <section class="handoff-panel" aria-label="Manuelle Übergabe">
+        <section class="handoff-panel" aria-label="Automatische Doppelblick-Prüfung">
           <div class="handoff-copy">
-            <h3>Assistenten einbeziehen</h3>
-            <p>Ablauf: Auftrag kopieren → Antwort speichern → Gegenprüfung beim anderen Dienst anfordern. Jede Übergabe bleibt unter deiner Kontrolle.</p>
+            <h3>Beide KIs gemeinsam arbeiten lassen</h3>
+            <p>Einmal einrichten, danach startet ein iPhone-Kurzbefehl den wechselseitigen Prüfablauf mit ChatGPT und Claude. Die Antworten laufen zurück in dieses Gespräch.</p>
           </div>
           <div class="handoff-actions">
-            <button id="handoff-chatgpt" class="provider-button chatgpt" type="button">An ChatGPT übergeben ↗</button>
-            <button id="handoff-claude" class="provider-button claude" type="button">An Claude übergeben ↗</button>
+            <button id="start-doppelblick" class="provider-button chatgpt" type="button">Doppelblick starten ↗</button>
+            <a class="provider-button claude-link" href="./SHORTCUT_SETUP.md" target="_blank" rel="noopener noreferrer">Einrichtung ansehen</a>
           </div>
           <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+          <details class="manual-fallback">
+            <summary>Manuelle Übergabe (Ersatzweg)</summary>
+            <div class="handoff-actions">
+              <button id="handoff-chatgpt" class="provider-button chatgpt" type="button">An ChatGPT übergeben ↗</button>
+              <button id="handoff-claude" class="provider-button claude" type="button">An Claude übergeben ↗</button>
+            </div>
+          </details>
         </section>
 
         <form id="message-form" class="composer">
