@@ -1,9 +1,8 @@
-# Doppelblick Recovery v2.4 – isolierter Kandidat
+# Doppelblick Recovery v2.4 – iPhone-Oberfläche
 
-**Status:** Arbeitskandidat, nicht freigegeben, nicht veröffentlicht, nicht produktionsreif.  
-**Branch:** `doppelblick-recovery-v2.4-isolated`  
-**Basis:** `doppelblick-recovery-v2.3-source`  
-**Isolation:** Alle v2.4-Dateien liegen ausschließlich unter `recovery-v2.4/`. Bestehende Projektdateien, PR #26 und Pages-/Produktionsquellen wurden nicht geändert.
+**Status:** Statische PWA-Oberfläche auf dem Branch `pages-iphone-test`; GitHub Pages veröffentlicht ausschließlich den Inhalt dieses Verzeichnisses im Seitenstamm, nachdem die Regressionstests bestanden sind.  
+**Wichtige Grenze:** Es besteht weiterhin keine automatische ChatGPT- oder Claude-Verbindung. Übergaben erfolgen manuell. Es wurde kein echter Safari-/iPhone-Test bestätigt.  
+**Isolation:** Die Anwendung bleibt auf diesem Branch und wird nicht in den Worker-Hauptzweig integriert.
 
 ## In v2.4 umgesetzte Korrekturen
 
