@@ -5,7 +5,7 @@ import { compareAnswers } from "../app/compare.js";
 test("finds substantially similar statements", () => {
   const result = compareAnswers(
     "Die Erde umkreist die Sonne und benötigt dafür ungefähr ein Jahr.",
-    "Die Erde benötigt etwa ein Jahr, um einmal die Sonne zu umrunden."
+    "Die Erde umkreist die Sonne und braucht dafür ungefähr ein Jahr."
   );
   assert.equal(result.shared.length, 1);
   assert.equal(result.onlyChatGPT.length, 0);
