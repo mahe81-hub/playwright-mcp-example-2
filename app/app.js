@@ -269,16 +269,16 @@ document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor(
 document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
 
 function splitSentences(text) {
-  return text.replace(/\\s+/g, " ").split(/(?<=[.!?])\\s+|\\n+/).map((part) => part.trim()).filter((part) => part.length >= 24);
+  return text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+|\n+/).map((part) => part.trim()).filter((part) => part.length >= 24);
 }
 
 function normalizeSentence(text) {
-  return text.toLocaleLowerCase("de-DE").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  return text.toLocaleLowerCase("de-DE").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
 function sentenceSimilarity(left, right) {
-  const a = new Set(normalizeSentence(left).split(/\\s+/).filter((word) => word.length > 2));
-  const b = new Set(normalizeSentence(right).split(/\\s+/).filter((word) => word.length > 2));
+  const a = new Set(normalizeSentence(left).split(/\s+/).filter((word) => word.length > 2));
+  const b = new Set(normalizeSentence(right).split(/\s+/).filter((word) => word.length > 2));
   if (!a.size || !b.size) return 0;
   let intersection = 0;
   for (const word of a) if (b.has(word)) intersection += 1;
@@ -317,12 +317,12 @@ function compareStoredAnswers() {
     }
   }
   const onlyB = b.filter((_, index) => !matchedB.has(index));
-  const makeList = (items) => items.length ? items.map((item) => "• " + item).join("\\n") : "• Keine auffälligen zusätzlichen Aussagen erkannt.";
+  const makeList = (items) => items.length ? items.map((item) => "• " + item).join("\n") : "• Keine auffälligen zusätzlichen Aussagen erkannt.";
   const report = [
     "LOKALER TEXTVERGLEICH – KEIN KI-KONSENS",
     "",
     "ÜBEREINSTIMMUNGEN (ähnliche Formulierungen, keine Wahrheitsprüfung)",
-    shared.length ? shared.map((item) => "• ChatGPT: " + item.left + "\\n  Claude: " + item.right).join("\\n") : "• Keine ausreichend ähnlichen Sätze erkannt.",
+    shared.length ? shared.map((item) => "• ChatGPT: " + item.left + "\n  Claude: " + item.right).join("\n") : "• Keine ausreichend ähnlichen Sätze erkannt.",
     "",
     "NUR IN DER CHATGPT-ANTWORT",
     makeList(onlyA),
@@ -331,7 +331,7 @@ function compareStoredAnswers() {
     makeList(onlyB),
     "",
     "WICHTIG: Unterschiedliche Aussagen sind nicht automatisch Widersprüche. Ähnliche Aussagen sind nicht automatisch richtig. Prüfe Zahlen, Quellen, Bedingungen und Gegenbeispiele separat."
-  ].join("\\n");
+  ].join("\n");
   output.textContent = report;
 }
 
