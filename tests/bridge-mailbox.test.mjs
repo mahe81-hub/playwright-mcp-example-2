@@ -94,14 +94,16 @@ test("bounds Claude task listing to one page and at most 100 KV reads", async ()
   assert.equal(store.listCalls, 2);
 });
 
-test("rejects a repeated or missing KV pagination cursor instead of silently truncating", async () => {
-  const brokenStore = {
+test("does not follow additional KV pages beyond the bounded first page", async () => {
+  let listCalls = 0;
+  const store = {
     async get() { return null; },
     async put() {},
-    async list() { return { keys: [], list_complete: false, cursor: "same" }; },
+    async list() {
+      listCalls += 1;
+      return { keys: [], list_complete: false, cursor: "next-page" };
+    },
   };
-  await assert.rejects(
-    () => listClaudeTasks(brokenStore),
-    /ungültiger Cursor/,
-  );
+  assert.deepEqual(await listClaudeTasks(store), []);
+  assert.equal(listCalls, 1);
 });
