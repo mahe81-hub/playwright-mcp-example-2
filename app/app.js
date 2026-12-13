@@ -284,13 +284,13 @@ function compareStoredAnswers() {
     return;
   }
   const result = compareAnswers(chatgpt.text, claude.text);
-  const makeList = (items) => items.length ? items.map((item) => "• " + item).join("\\n") : "• Keine zusätzlichen Aussagen erkannt.";
+  const makeList = (items) => items.length ? items.map((item) => "• " + item).join("\n") : "• Keine zusätzlichen Aussagen erkannt.";
   output.textContent = [
     "LOKALER TEXTVERGLEICH – KEIN KI-KONSENS",
     "",
     "ÄHNLICHE AUSSAGEN (keine Wahrheitsprüfung)",
     result.shared.length
-      ? result.shared.map((item) => "• ChatGPT: " + item.chatgpt + "\\n  Claude: " + item.claude).join("\\n")
+      ? result.shared.map((item) => "• ChatGPT: " + item.chatgpt + "\n  Claude: " + item.claude).join("\n")
       : "• Keine ausreichend ähnlichen Sätze erkannt.",
     "",
     "NUR IN DER CHATGPT-ANTWORT",
@@ -300,7 +300,7 @@ function compareStoredAnswers() {
     makeList(result.onlyClaude),
     "",
     "WICHTIG: Unterschiedliche Aussagen sind nicht automatisch Widersprüche. Ähnliche Aussagen sind nicht automatisch richtig. Prüfe Zahlen, Quellen, Bedingungen und Gegenbeispiele separat."
-  ].join("\\n");
+  ].join("\n");
 }
 
 document.querySelector("#compare-answers").addEventListener("click", compareStoredAnswers);
