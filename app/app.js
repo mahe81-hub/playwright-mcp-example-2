@@ -291,7 +291,7 @@ document.querySelector("#message-form").addEventListener("submit", (event) => {
   if (!activeConversation()) createConversation();
   if (addMessage("user", "Du", text)) {
     messageInput.value = "";
-    messageInput.focus();
+    startDoppelblick();
   }
 });
 document.querySelector("#reply-form").addEventListener("submit", (event) => {
