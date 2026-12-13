@@ -228,7 +228,9 @@ async function handoffTo(provider) {
 
   // Open synchronously inside the tap handler so iOS Safari can treat it as a user-initiated navigation.
   const destination = provider === "ChatGPT" ? "https://chatgpt.com/" : "https://claude.ai/";
-  const opened = window.open(destination, "_blank", "noopener,noreferrer");
+  const openedWindow = window.open(destination, "_blank");
+  if (openedWindow) openedWindow.opener = null;
+  const opened = Boolean(openedWindow);
 
   try {
     if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
