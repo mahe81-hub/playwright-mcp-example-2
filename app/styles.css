@@ -71,3 +71,7 @@ button{cursor:pointer}
 .comparison-heading button{border:0;background:#263f78;color:#fff;border-radius:9px;padding:10px 12px;font-size:11px;font-weight:700;white-space:nowrap}
 .comparison-result{margin-top:12px;padding:12px;border-radius:9px;background:#f6f8fb;color:#344054;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
 @media(max-width:760px){.comparison-panel{padding:12px}.comparison-heading{align-items:flex-start;flex-direction:column}.comparison-heading button{width:100%}.comparison-result{font-size:11px;max-height:360px}}
+
+.manual-fallback{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.manual-fallback summary{font-size:11px;color:var(--muted);cursor:pointer}
+.manual-fallback .handoff-actions{margin-top:9px}
