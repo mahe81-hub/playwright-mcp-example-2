@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111827">
-  <meta name="description" content="Lokaler Chat-Prototyp für die Zusammenarbeit von ChatGPT und Claude.">
+  <meta name="description" content="Kostenfreier, lokaler Arbeitsraum für den manuellen Austausch und die gegenseitige Prüfung von ChatGPT- und Claude-Antworten.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
       <div class="brand-mark" aria-hidden="true">D</div>
       <div class="brand-copy">
         <h1>Doppelblick</h1>
-        <p>ChatGPT + Claude · lokaler Prototyp</p>
+        <p>ChatGPT + Claude · manueller Prüfablauf</p>
       </div>
       <span class="local-pill"><span></span> Nur auf diesem Gerät</span>
     </header>
@@ -31,7 +31,7 @@
           <button id="new-chat" class="icon-button" type="button" aria-label="Neues Gespräch" title="Neues Gespräch">＋</button>
         </div>
         <div id="conversation-list" class="conversation-list"></div>
-        <p class="privacy-note">Deine Nachrichten werden lokal und unverschlüsselt in diesem Browser gespeichert. Es gibt noch keine KI-Verbindung.</p>
+        <p class="privacy-note">Gespräche bleiben lokal und unverschlüsselt in diesem Browser. Keine automatische KI-Verbindung; du kontrollierst jede manuelle Übergabe.</p>
       </aside>
 
       <section class="chat-panel" aria-label="Chat">
@@ -44,8 +44,8 @@
         </div>
 
         <div id="notice" class="prototype-notice" role="status">
-          <strong>Prototyp – noch keine KI verbunden.</strong>
-          <span>Du kannst Nachrichten lokal sammeln und sie bewusst an ChatGPT oder Claude übergeben. Antworten fügst du anschließend hier ein. Es werden keine API-Aufrufe ausgelöst.</span>
+          <strong>Manueller Zwei-Modell-Arbeitsplatz – ohne API-Kosten.</strong>
+          <span>Doppelblick verbindet sich nicht automatisch mit den KI-Konten. Kopiere den Auftrag zu ChatGPT oder Claude, füge die Antwort hier ein und übergib anschließend den gesamten Verlauf an den anderen Dienst zur Gegenprüfung. Es gibt keine Modell-API-Aufrufe und keine automatische Übertragung.</span>
         </div>
 
         <div id="messages" class="messages" aria-live="polite" aria-label="Nachrichtenverlauf"></div>
@@ -53,7 +53,7 @@
         <section class="handoff-panel" aria-label="Manuelle Übergabe">
           <div class="handoff-copy">
             <h3>Assistenten einbeziehen</h3>
-            <p>Erst kopieren, dann den gewünschten Dienst öffnen. Die Übergabe ist derzeit bewusst manuell.</p>
+            <p>Ablauf: Auftrag kopieren → Antwort speichern → Gegenprüfung beim anderen Dienst anfordern. Jede Übergabe bleibt unter deiner Kontrolle.</p>
           </div>
           <div class="handoff-actions">
             <button id="copy-chatgpt" class="provider-button chatgpt" type="button">Text für ChatGPT kopieren</button>
