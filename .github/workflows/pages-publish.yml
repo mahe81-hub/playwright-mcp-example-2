@@ -28,12 +28,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test Recovery app before publishing
+        run: node --test recovery-v2.4/tests/*.test.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: recovery-v2.4
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
