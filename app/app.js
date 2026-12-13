@@ -163,13 +163,21 @@ function render() {
 function buildHandoffText(provider) {
   const conversation = activeConversation();
   if (!conversation) return "";
+  const previousAnswer = [...conversation.messages].reverse().find((message) =>
+    message.role === "assistant" && message.author !== provider && message.author !== "Unbekannt"
+  );
   const intro = [
-    "Du bist " + provider + " in einem gemeinsamen, kritisch prüfenden Arbeitsablauf.",
-    "Analysiere die Aufgabe eigenständig. Stimme nicht nur aus Höflichkeit zu.",
-    "Kennzeichne VERIFIED, INFERRED, UNKNOWN und DISPUTED. Nenne konkrete Belege und offene Fragen.",
-    "Antworte vollständig und knapp. Behaupte keine Tests oder Live-Prüfungen, die du nicht selbst durchgeführt hast."
+    "Du bist " + provider + " in Doppelblick. Arbeite unabhängig und kritisch; stimme nicht aus Höflichkeit zu.",
+    previousAnswer
+      ? "GEGENPRÜFUNG: Prüfe insbesondere die zuletzt gespeicherte Antwort von " + previousAnswer.author + ". Identifiziere konkrete Fehler, unbelegte Behauptungen, ausgelassene Risiken und richtige Punkte. Begründe jede Abweichung."
+      : "ERSTPRÜFUNG: Bearbeite die letzte Nutzeraufgabe eigenständig, bevor du dich an einer anderen Modellantwort orientierst.",
+    "Kennzeichne wesentliche Aussagen als VERIFIED, INFERRED, UNKNOWN oder DISPUTED. Nenne Belege und offene Fragen.",
+    "Wenn du eine frühere Antwort kritisierst, zitiere die konkrete Behauptung und erkläre, was daran stimmt oder nicht stimmt.",
+    "Behaupte keine Tests oder Live-Prüfungen, die du nicht selbst durchgeführt hast. Gib am Ende eine verbesserte, vollständige Antwort."
   ].join("\n");
-  const footer = "Bitte bearbeite die letzte Nutzeraufgabe.";
+  const footer = previousAnswer
+    ? "Bitte liefere jetzt deine unabhängige Gegenprüfung und eine verbesserte Schlussantwort."
+    : "Bitte bearbeite jetzt die letzte Nutzeraufgabe eigenständig.";
   const historyBudget = Math.max(1000, MAX_HANDOFF_CHARS - intro.length - footer.length - 180);
   const selected = [];
   let remaining = historyBudget;
