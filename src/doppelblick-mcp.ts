@@ -31,10 +31,12 @@ function createDoppelblickServer() {
     "doppelblick_list_tasks",
     {
       description:
-        "List open Doppelblick review tasks waiting for Claude. Returns task IDs and the original user request. Does not change any task.",
-      inputSchema: z.object({}),
+        "List up to the requested number of open Doppelblick tasks from one bounded KV page. The page may not include every pending task because KV key order is not chronological. Does not change any task.",
+      inputSchema: z.object({
+        limit: z.number().int().min(1).max(100).default(50),
+      }),
     },
-    async () => textResult(await listClaudeTasks(env.OAUTH_KV)),
+    async ({ limit }) => textResult(await listClaudeTasks(env.OAUTH_KV, limit)),
   );
 
   server.registerTool(
