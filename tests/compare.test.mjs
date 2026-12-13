@@ -38,7 +38,7 @@ test("handles empty and short text safely", () => {
 
 test("preserves sentence boundaries across newlines", () => {
   const result = compareAnswers(
-    "Die Anwendung speichert Nachrichten lokal und verschlüsselt sie nicht.\\nSie sendet keine Daten an externe Server.",
+    "Die Anwendung speichert Nachrichten lokal und verschlüsselt sie nicht.\nSie sendet keine Daten an externe Server.",
     "Die Anwendung speichert Nachrichten lokal und verschlüsselt sie nicht."
   );
   assert.equal(result.shared.length, 1);
