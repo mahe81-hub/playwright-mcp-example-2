@@ -42,7 +42,7 @@ const PREFIX = "doppelblick:thread:";
 const THREAD_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_BODY_CHARS = 20_000;
 const MAX_EVENTS = 40;
-const MAX_LIST_PAGES = 1_000;
+const MAX_LIST_ENTRIES = 100;
 
 function cleanBody(value: unknown): string {
   if (typeof value !== "string") throw new Error("Nachricht muss Text sein.");
@@ -93,81 +93,50 @@ export async function createThread(
 }
 
 /**
- * List every open Claude task across KV pages. KV list ordering is not a
- * correctness guarantee; the returned tasks are sorted by creation time.
+ * Read a bounded page of open Claude tasks.
+ *
+ * KV keys are not ordered by creation time. This function intentionally reads
+ * only one page (at most 100 records) to place a hard ceiling on KV operations.
+ * It does not claim that the returned page contains every pending task.
  */
-export async function listClaudeTasks(store: MailboxStore): Promise<DoppelblickThread[]> {
-  const tasks: DoppelblickThread[] = [];
-  let cursor: string | undefined;
-  const seenCursors = new Set<string>();
-
-  for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
-    const listed = await store.list({
-      prefix: PREFIX,
-      limit: 1_000,
-      ...(cursor ? { cursor } : {}),
-    });
-
-    const threads = await Promise.all(listed.keys.map(({ name }) =>
-      store.get<DoppelblickThread>(name, "json")
-    ));
-    for (const thread of threads) {
-      if (thread?.status === "waiting_for_claude") tasks.push(thread);
-    }
-
-    if (listed.list_complete) {
-      return tasks.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    }
-
-    if (!listed.cursor || seenCursors.has(listed.cursor)) {
-      throw new Error("KV-Liste konnte nicht vollständig gelesen werden (ungültiger Cursor).");
-    }
-    seenCursors.add(listed.cursor);
-    cursor = listed.cursor;
+export async function listClaudeTasks(
+  store: MailboxStore,
+  limit = 50,
+): Promise<DoppelblickThread[]> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIST_ENTRIES) {
+    throw new Error("Ungültiges Aufgabenlimit (1 bis 100).");
   }
-
-  throw new Error("KV-Liste überschreitet das sichere Seitenlimit.");
+  const listed = await store.list({ prefix: PREFIX, limit });
+  const threads = await Promise.all(listed.keys.map(({ name }) =>
+    store.get<DoppelblickThread>(name, "json")
+  ));
+  return threads
+    .filter((thread): thread is DoppelblickThread => thread?.status === "waiting_for_claude")
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** List recent threads for the authenticated iPhone app history view. */
+/**
+ * Read a bounded page of task history.
+ *
+ * KV list order is not chronological. Results are sorted by updatedAt only
+ * within the bounded page; they are not guaranteed to be the globally newest
+ * tasks.
+ */
 export async function listThreads(
   store: MailboxStore,
   limit = 50,
 ): Promise<DoppelblickThread[]> {
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIST_ENTRIES) {
     throw new Error("Ungültiges Verlaufslimit (1 bis 100).");
   }
-
-  const threads: DoppelblickThread[] = [];
-  let cursor: string | undefined;
-  const seenCursors = new Set<string>();
-
-  for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
-    const listed = await store.list({
-      prefix: PREFIX,
-      limit: 1_000,
-      ...(cursor ? { cursor } : {}),
-    });
-    const pageThreads = await Promise.all(listed.keys.map(({ name }) =>
-      store.get<DoppelblickThread>(name, "json")
-    ));
-    for (const thread of pageThreads) {
-      if (thread) threads.push(thread);
-    }
-
-    if (listed.list_complete) {
-      return threads
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, limit);
-    }
-    if (!listed.cursor || seenCursors.has(listed.cursor)) {
-      throw new Error("KV-Verlauf konnte nicht vollständig gelesen werden (ungültiger Cursor).");
-    }
-    seenCursors.add(listed.cursor);
-    cursor = listed.cursor;
-  }
-
-  throw new Error("KV-Verlauf überschreitet das sichere Seitenlimit.");
+  const listed = await store.list({ prefix: PREFIX, limit });
+  const threads = await Promise.all(listed.keys.map(({ name }) =>
+    store.get<DoppelblickThread>(name, "json")
+  ));
+  return threads
+    .filter((thread): thread is DoppelblickThread => thread !== null)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, limit);
 }
 
 /** Add Claude's independent analysis or challenge and hand the thread back to ChatGPT. */

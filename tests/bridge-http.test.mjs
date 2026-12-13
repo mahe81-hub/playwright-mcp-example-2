@@ -9,7 +9,14 @@ class MemoryKV {
     return value === undefined ? null : type === "json" ? JSON.parse(value) : value;
   }
   async put(key, value) { this.values.set(key, value); }
-  async list() { return { keys: [], list_complete: true }; }
+  async list({ prefix, limit = 100 }) {
+    const keys = [...this.values.keys()]
+      .filter((key) => key.startsWith(prefix))
+      .sort()
+      .slice(0, limit)
+      .map((name) => ({ name }));
+    return { keys, list_complete: true };
+  }
 }
 
 test("HTTP API creates and reads a mailbox task", async () => {
