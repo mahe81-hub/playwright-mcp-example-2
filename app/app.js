@@ -174,7 +174,7 @@ function buildHandoffText(provider) {
     "Kennzeichne wesentliche Aussagen als VERIFIED, INFERRED, UNKNOWN oder DISPUTED. Nenne Belege und offene Fragen.",
     "Wenn du eine frühere Antwort kritisierst, zitiere die konkrete Behauptung und erkläre, was daran stimmt oder nicht stimmt.",
     "Behaupte keine Tests oder Live-Prüfungen, die du nicht selbst durchgeführt hast. Gib am Ende eine verbesserte, vollständige Antwort."
-  ].join("\\n");
+  ].join("\n");
   const footer = previousAnswer
     ? "Bitte liefere jetzt deine unabhängige Gegenprüfung und eine verbesserte Schlussantwort."
     : "Bitte bearbeite jetzt die letzte Nutzeraufgabe eigenständig.";
