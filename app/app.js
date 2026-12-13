@@ -268,6 +268,75 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
 document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
 document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
 
+function splitSentences(text) {
+  return text.replace(/\\s+/g, " ").split(/(?<=[.!?])\\s+|\\n+/).map((part) => part.trim()).filter((part) => part.length >= 24);
+}
+
+function normalizeSentence(text) {
+  return text.toLocaleLowerCase("de-DE").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+}
+
+function sentenceSimilarity(left, right) {
+  const a = new Set(normalizeSentence(left).split(/\\s+/).filter((word) => word.length > 2));
+  const b = new Set(normalizeSentence(right).split(/\\s+/).filter((word) => word.length > 2));
+  if (!a.size || !b.size) return 0;
+  let intersection = 0;
+  for (const word of a) if (b.has(word)) intersection += 1;
+  return intersection / (a.size + b.size - intersection);
+}
+
+function compareStoredAnswers() {
+  const conversation = activeConversation();
+  const output = document.querySelector("#comparison-result");
+  if (!conversation) return;
+  const latest = (author) => [...conversation.messages].reverse().find((message) => message.role === "assistant" && message.author === author);
+  const chatgpt = latest("ChatGPT");
+  const claude = latest("Claude");
+  if (!chatgpt || !claude) {
+    output.textContent = "Für den Vergleich benötige ich mindestens eine gespeicherte Antwort von ChatGPT und eine von Claude im aktuellen Gespräch.";
+    return;
+  }
+  const a = splitSentences(chatgpt.text);
+  const b = splitSentences(claude.text);
+  const matchedB = new Set();
+  const shared = [];
+  const onlyA = [];
+  for (const sentence of a) {
+    let bestIndex = -1;
+    let bestScore = 0;
+    for (let index = 0; index < b.length; index += 1) {
+      if (matchedB.has(index)) continue;
+      const score = sentenceSimilarity(sentence, b[index]);
+      if (score > bestScore) { bestScore = score; bestIndex = index; }
+    }
+    if (bestIndex >= 0 && bestScore >= 0.48) {
+      matchedB.add(bestIndex);
+      shared.push({ left: sentence, right: b[bestIndex], score: bestScore });
+    } else {
+      onlyA.push(sentence);
+    }
+  }
+  const onlyB = b.filter((_, index) => !matchedB.has(index));
+  const makeList = (items) => items.length ? items.map((item) => "• " + item).join("\\n") : "• Keine auffälligen zusätzlichen Aussagen erkannt.";
+  const report = [
+    "LOKALER TEXTVERGLEICH – KEIN KI-KONSENS",
+    "",
+    "ÜBEREINSTIMMUNGEN (ähnliche Formulierungen, keine Wahrheitsprüfung)",
+    shared.length ? shared.map((item) => "• ChatGPT: " + item.left + "\\n  Claude: " + item.right).join("\\n") : "• Keine ausreichend ähnlichen Sätze erkannt.",
+    "",
+    "NUR IN DER CHATGPT-ANTWORT",
+    makeList(onlyA),
+    "",
+    "NUR IN DER CLAUDE-ANTWORT",
+    makeList(onlyB),
+    "",
+    "WICHTIG: Unterschiedliche Aussagen sind nicht automatisch Widersprüche. Ähnliche Aussagen sind nicht automatisch richtig. Prüfe Zahlen, Quellen, Bedingungen und Gegenbeispiele separat."
+  ].join("\\n");
+  output.textContent = report;
+}
+
+document.querySelector("#compare-answers").addEventListener("click", compareStoredAnswers);
+
 if (!activeId) createConversation();
 else render();
 
