@@ -219,17 +219,27 @@ function buildHandoffText(provider) {
   ].join("\n");
 }
 
-async function copyFor(provider) {
+async function handoffTo(provider) {
   const text = buildHandoffText(provider);
   if (!text) {
     copyStatus.textContent = "Bitte schreibe zuerst eine Nachricht.";
     return;
   }
+
+  // Open synchronously inside the tap handler so iOS Safari can treat it as a user-initiated navigation.
+  const destination = provider === "ChatGPT" ? "https://chatgpt.com/" : "https://claude.ai/";
+  const opened = window.open(destination, "_blank", "noopener,noreferrer");
+
   try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
     await navigator.clipboard.writeText(text);
-    copyStatus.textContent = "Text für " + provider + " kopiert. Öffne " + provider + " und füge ihn dort ein.";
+    copyStatus.textContent = opened
+      ? "Auftrag kopiert und " + provider + " geöffnet. Dort einfügen und absenden."
+      : "Auftrag kopiert. Der Browser hat das Öffnen blockiert – öffne " + provider + " über den Browser und füge den Auftrag ein.";
   } catch {
-    copyStatus.textContent = "Kopieren wurde vom Browser blockiert. Bitte markiere den Chattext und kopiere ihn manuell.";
+    copyStatus.textContent = opened
+      ? provider + " ist geöffnet. Kopieren wurde blockiert; kehre zurück und kopiere den Auftrag manuell."
+      : "Öffnen und Kopieren wurden blockiert. Nutze die Browserfreigabe oder kopiere den Chattext manuell.";
   }
 }
 
@@ -269,8 +279,8 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
   }
   render();
 });
-document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
-document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
+document.querySelector("#handoff-chatgpt").addEventListener("click", () => handoffTo("ChatGPT"));
+document.querySelector("#handoff-claude").addEventListener("click", () => handoffTo("Claude"));
 
 function compareStoredAnswers() {
   const conversation = activeConversation();
