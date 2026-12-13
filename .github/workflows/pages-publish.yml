@@ -3,8 +3,11 @@ name: Publish GitHub Pages
 on:
   push:
     branches:
+      - main
       - pages-iphone-test
     paths:
+      - 'app/**'
+      - 'index.html'
       - 'recovery-v2.4/**'
       - '.nojekyll'
   workflow_dispatch:
