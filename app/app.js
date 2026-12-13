@@ -158,6 +158,8 @@ function render() {
     }
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
+  const comparisonOutput = document.querySelector("#comparison-result");
+  if (comparisonOutput) comparisonOutput.textContent = "Speichere zuerst je eine Antwort von ChatGPT und Claude. Der Vergleich läuft vollständig lokal.";
 }
 
 function buildHandoffText(provider) {
