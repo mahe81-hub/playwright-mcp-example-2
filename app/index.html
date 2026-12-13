@@ -85,6 +85,19 @@
             <button type="submit">Antwort speichern</button>
           </div>
         </form>
+
+        <section class="comparison-panel" aria-label="Antworten vergleichen">
+          <div class="comparison-heading">
+            <div>
+              <h3>Beide Antworten prüfen</h3>
+              <p>Vergleicht die gespeicherten Antworten lokal. Es werden keine Daten übertragen.</p>
+            </div>
+            <button id="compare-answers" type="button">Antworten vergleichen</button>
+          </div>
+          <div id="comparison-result" class="comparison-result" role="status" aria-live="polite">
+            Speichere zuerst je eine Antwort von ChatGPT und Claude.
+          </div>
+        </section>
       </section>
     </main>
   </div>
