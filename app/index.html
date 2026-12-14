@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111827">
-  <meta name="description" content="iPhone-Arbeitsraum für die gegenseitige Prüfung von ChatGPT- und Claude-Antworten über Apple Kurzbefehle.">
+  <meta name="description" content="iPhone-Arbeitsraum für eine wechselseitige ChatGPT- und Claude-Prüfung über Apple Kurzbefehle.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,7 +21,7 @@
         <h1>Doppelblick</h1>
         <p>ChatGPT + Claude · iPhone-KI-Zusammenarbeit</p>
       </div>
-      <span class="local-pill"><span></span> Nur auf diesem Gerät</span>
+      <span class="local-pill"><span></span> Lokal gespeichert</span>
     </header>
 
     <main class="workspace">
@@ -31,7 +31,7 @@
           <button id="new-chat" class="icon-button" type="button" aria-label="Neues Gespräch" title="Neues Gespräch">＋</button>
         </div>
         <div id="conversation-list" class="conversation-list"></div>
-        <p class="privacy-note">Gespräche bleiben lokal und unverschlüsselt in diesem Browser. Keine automatische KI-Verbindung; du kontrollierst jede manuelle Übergabe.</p>
+        <p class="privacy-note">Gespräche werden lokal und unverschlüsselt in diesem Browser gespeichert. Beim Start übermittelt der Kurzbefehl deine Frage an ChatGPT und Claude.</p>
       </aside>
 
       <section class="chat-panel" aria-label="Chat">
@@ -45,7 +45,7 @@
 
         <div id="notice" class="prototype-notice" role="status">
           <strong>Dein gemeinsamer KI-Prüfplatz.</strong>
-          <span>Nach einmaliger Einrichtung kann ein iPhone-Kurzbefehl ChatGPT und Claude nacheinander befragen, ihre Antworten gegenseitig prüfen lassen und das Ergebnis hierher zurückgeben. Keine eigenen API-Schlüssel oder Server erforderlich. Die Modellnutzung zählt zu deinen jeweiligen kostenlosen Nutzungslimits.</span>
+          <span>Nach einmaliger Einrichtung führt ein iPhone-Kurzbefehl drei Schritte aus: ChatGPT antwortet, Claude prüft die Antwort, ChatGPT bewertet die Kritik und formuliert das Ergebnis. Keine eigenen API-Schlüssel oder Server erforderlich. Die Nutzung zählt zu den jeweiligen Kontolimits.</span>
         </div>
 
         <div id="messages" class="messages" aria-live="polite" aria-label="Nachrichtenverlauf"></div>
@@ -53,10 +53,10 @@
         <section class="handoff-panel" aria-label="Automatische Doppelblick-Prüfung">
           <div class="handoff-copy">
             <h3>Beide KIs gemeinsam arbeiten lassen</h3>
-            <p>Einmal einrichten, danach startet ein iPhone-Kurzbefehl den wechselseitigen Prüfablauf mit ChatGPT und Claude. Die Antworten laufen zurück in dieses Gespräch.</p>
+            <p>Einmal einrichten: Danach werden ChatGPT und Claude nacheinander befragt. Die abschließende Gegenprüfung kehrt in dieses Gespräch zurück.</p>
           </div>
           <div class="handoff-actions">
-            <button id="start-doppelblick" class="provider-button chatgpt" type="button">Doppelblick erneut starten ↗</button>
+            <button id="start-doppelblick" class="provider-button chatgpt" type="button">Doppelblick starten ↗</button>
             <a class="provider-button claude-link" href="./SHORTCUT_SETUP.md" target="_blank" rel="noopener noreferrer">Einrichtung ansehen</a>
           </div>
           <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
@@ -91,11 +91,11 @@
           </div>
         </form>
 
-        <section class="comparison-panel" aria-label="Antworten vergleichen">
+        <section class="comparison-panel" aria-label="Texte vergleichen">
           <div class="comparison-heading">
             <div>
-              <h3>Beide Antworten prüfen</h3>
-              <p>Vergleicht die gespeicherten Antworten lokal. Es werden keine Daten übertragen.</p>
+              <h3>Manueller Textvergleich</h3>
+              <p>Vergleicht manuell gespeicherte ChatGPT- und Claude-Texte. Das ist kein KI-Konsens und keine Wahrheitsprüfung.</p>
             </div>
             <button id="compare-answers" type="button">Antworten vergleichen</button>
           </div>
