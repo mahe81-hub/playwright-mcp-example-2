@@ -24,7 +24,7 @@ Offizielle Anleitungen:
 
 ### Beschreibung zum Einfügen in „Kurzbefehl beschreiben“
 
-Erstelle einen Kurzbefehl namens Doppelblick. Er erhält als Eingabe einen JSON-Text mit den Schlüsseln „question“ und „returnUrl“. Wandle die Eingabe mit „Get Dictionary from Input“ in ein Wörterbuch um und lies beide Werte aus. Falls einer fehlt oder leer ist, zeige eine verständliche Fehlermeldung und brich ab.
+Erstelle einen Kurzbefehl namens Doppelblick. Er erhält als Eingabe einen JSON-Text mit den Schlüsseln „question“, „returnUrl“ und „conversationId“. Wandle die Eingabe mit „Get Dictionary from Input“ in ein Wörterbuch um und lies alle drei Werte aus. Falls einer fehlt oder leer ist, zeige eine verständliche Fehlermeldung und brich ab.
 
 **Schritt 1 – ChatGPT antwortet zuerst:**
 Verwende die Kurzbefehle-Aktion „Use Model“ und wähle ausdrücklich „Extension Model“ (ChatGPT). Übergib den Wert „question“. Bitte ChatGPT, die Aufgabe eigenständig zu beantworten, Fakten und Annahmen zu trennen, Unsicherheiten offenzulegen und keine Quellen, Tests oder Live-Prüfungen zu erfinden. Speichere die vollständige Ausgabe als „ChatGPT-Erstantwort“.
@@ -41,7 +41,7 @@ Gib die eigenständige Antwort und die anschließende Gegenprüfung zusammen aus
 Verwende erneut „Use Model“ mit „Extension Model“ (ChatGPT). Übergib „question“, „ChatGPT-Erstantwort“ und „Claude-Gegenprüfung“. Bitte ChatGPT, Claudes Einwände einzeln zu bewerten, berechtigte Korrekturen zu übernehmen und unbegründete Einwände zurückzuweisen. Es soll auch die ursprüngliche ChatGPT-Antwort kritisch prüfen, verbleibende Meinungsverschiedenheiten und Unsicherheiten nennen und eine verbesserte, vollständige Schlussantwort formulieren. Keine Einigkeit vortäuschen und keine Quellen oder Tests erfinden. Speichere die Ausgabe als „Doppelblick-Schlussantwort“.
 
 **Schritt 4 – Ergebnis zurückgeben:**
-Verwende die Aktion „URL kodieren“ für „Doppelblick-Schlussantwort“. Erstelle mit einer Text-Aktion eine URL aus dem Wert „returnUrl“, unmittelbar gefolgt von ?doppelblick_result= und dem URL-kodierten Ergebnis. Öffne diese URL mit „URLs öffnen“. Die Rückgabe muss eine normale HTTPS-Adresse der Doppelblick-Seite sein; keine API-Endpunkte verwenden.
+Verwende die Aktion „URL kodieren“ für „Doppelblick-Schlussantwort“. Erstelle mit einer Text-Aktion eine URL aus dem Wert „returnUrl“, unmittelbar gefolgt von ?doppelblick_result= und dem URL-kodierten Ergebnis, danach &doppelblick_conversation= und dem Wert „conversationId“. Öffne diese URL mit „URLs öffnen“. Die Rückgabe muss eine normale HTTPS-Adresse der Doppelblick-Seite sein; keine API-Endpunkte verwenden.
 
 Der Kurzbefehl darf keine anderen Apps, Konten, Dateien oder Einstellungen verändern. Er darf keine API-Schlüssel, zusätzlichen Dienste oder kostenpflichtigen Aktionen verwenden.
 
