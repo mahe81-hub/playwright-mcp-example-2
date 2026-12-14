@@ -12,6 +12,7 @@ const replyInput = document.querySelector("#reply-input");
 const replyProvider = document.querySelector("#reply-provider");
 const copyStatus = document.querySelector("#copy-status");
 
+let storageLoadError = false;
 let conversations = loadConversations();
 let activeId = conversations[0]?.id ?? null;
 
@@ -25,33 +26,53 @@ function safeTimestamp(value) {
 
 function loadConversations() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item) =>
-      item && typeof item.id === "string" && Array.isArray(item.messages)
-    ).slice(0, MAX_CONVERSATIONS).map((item) => ({
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length > MAX_CONVERSATIONS) {
+      throw new Error("Ungültiges Gesprächsformat oder unerwartet viele Gespräche");
+    }
+    const conversationIds = new Set();
+    for (const item of parsed) {
+      if (!item || typeof item.id !== "string" || !item.id || item.id.length > 80
+        || conversationIds.has(item.id) || !Array.isArray(item.messages)
+        || item.messages.length > MAX_MESSAGES_PER_CONVERSATION
+        || (typeof item.title === "string" && item.title.length > 80)) {
+        throw new Error("Ungültiger oder doppelter Gesprächseintrag");
+      }
+      conversationIds.add(item.id);
+      for (const message of item.messages) {
+        if (!message || typeof message !== "object" || !ALLOWED_ROLES.has(message.role)
+          || typeof message.text !== "string" || !message.text || message.text.length > 12000
+          || (typeof message.id === "string" && message.id.length > 80)
+          || (typeof message.author === "string" && message.author.length > 32)) {
+          throw new Error("Ungültiger oder zu langer Nachrichteneintrag");
+        }
+      }
+    }
+    return parsed.map((item) => ({
       id: safeString(item.id, 80),
       title: safeString(item.title, 80) || "Neues Gespräch",
       updatedAt: safeTimestamp(item.updatedAt),
-      messages: item.messages.slice(-MAX_MESSAGES_PER_CONVERSATION).flatMap((message) => {
-        if (!message || typeof message !== "object" || !ALLOWED_ROLES.has(message.role)) return [];
-        const text = safeString(message.text, 12000);
-        if (!text) return [];
-        return [{
-          id: safeString(message.id, 80),
-          role: message.role,
-          author: safeString(message.author, 32) || "Unbekannt",
-          text,
-          createdAt: safeTimestamp(message.createdAt)
-        }];
-      })
-    })).filter((item) => item.id);
+      messages: item.messages.map((message) => ({
+        id: safeString(message.id, 80),
+        role: message.role,
+        author: safeString(message.author, 32) || "Unbekannt",
+        text: safeString(message.text, 12000),
+        createdAt: safeTimestamp(message.createdAt)
+      }))
+    }));
   } catch {
+    storageLoadError = true;
     return [];
   }
 }
 
 function persist() {
+  if (storageLoadError) {
+    copyStatus.textContent = "Speicherfehler: Vorhandene lokale Daten werden nicht überschrieben. Bitte keine neuen Gespräche anlegen und Safari-Website-Daten nicht löschen, bis der Speicherinhalt gesichert oder geprüft wurde.";
+    return false;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
     return true;
@@ -66,6 +87,11 @@ function makeId() {
 }
 
 function createConversation() {
+  if (storageLoadError) {
+    copyStatus.textContent = "Neues Gespräch nicht möglich: Der vorhandene lokale Speicher konnte nicht sicher gelesen werden und wird deshalb nicht überschrieben.";
+    return;
+  }
+  if (conversations.length >= MAX_CONVERSATIONS && !window.confirm("Du hast bereits 50 Gespräche. Wenn du fortfährst, wird das älteste Gespräch aus der App-Liste entfernt. Möchtest du fortfahren?")) return;
   const previousConversations = [...conversations];
   const previousActiveId = activeId;
   const item = { id: makeId(), title: "Neues Gespräch", updatedAt: Date.now(), messages: [] };
@@ -244,7 +270,7 @@ document.querySelector("#reply-form").addEventListener("submit", (event) => {
 document.querySelector("#delete-chat").addEventListener("click", () => {
   const conversation = activeConversation();
   if (!conversation) return;
-  if (!window.confirm("Dieses Gespräch und seine lokalen Nachrichten löschen?")) return;
+  if (!window.confirm("Dieses Gespräch aus der App-Liste entfernen? Die App aktualisiert ihren lokalen Speicher. Eine sichere physische Löschung aus Browser-Speicher oder Sicherungskopien kann sie nicht garantieren.")) return;
   const previousConversations = conversations;
   const previousActiveId = activeId;
   conversations = conversations.filter((item) => item.id !== activeId);
@@ -260,8 +286,11 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
 document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
 document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
 
-if (!activeId) createConversation();
+if (!activeId && !storageLoadError) createConversation();
 else render();
+if (storageLoadError) {
+  copyStatus.textContent = "Speicherfehler: Die vorhandenen lokalen Daten konnten nicht gelesen werden und werden nicht überschrieben. Bitte keine neuen Gespräche anlegen und Safari-Website-Daten nicht löschen, bis der Speicherinhalt gesichert oder geprüft wurde.";
+}
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => {
