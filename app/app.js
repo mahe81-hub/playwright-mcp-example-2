@@ -231,12 +231,21 @@ function startDoppelblick() {
   const returnUrl = new URL(location.href);
   returnUrl.search = "";
   returnUrl.hash = "";
+  const callback = new URL(returnUrl.origin + returnUrl.pathname);
+  callback.searchParams.set("doppelblick_conversation", conversation.id);
+  const cancelledCallback = new URL(callback);
+  cancelledCallback.searchParams.set("doppelblick_cancelled", "1");
+  const errorCallback = new URL(callback);
+  errorCallback.searchParams.set("doppelblick_failed", "1");
   const payload = JSON.stringify({
     question: transcript,
-    returnUrl: returnUrl.origin + returnUrl.pathname,
     conversationId: conversation.id
   });
-  const shortcutUrl = "shortcuts://run-shortcut?name=Doppelblick&input=text&text=" + encodeURIComponent(payload);
+  const shortcutUrl = "shortcuts://x-callback-url/run-shortcut"
+    + "?name=Doppelblick&input=text&text=" + encodeURIComponent(payload)
+    + "&x-success=" + encodeURIComponent(callback.toString())
+    + "&x-cancel=" + encodeURIComponent(cancelledCallback.toString())
+    + "&x-error=" + encodeURIComponent(errorCallback.toString());
   copyStatus.textContent = "Öffne den iPhone-Kurzbefehl „Doppelblick“ …";
   // This navigation is intentionally triggered directly by the user's tap.
   location.href = shortcutUrl;
@@ -244,12 +253,27 @@ function startDoppelblick() {
 
 function receiveDoppelblickResult() {
   const params = new URLSearchParams(location.search);
-  const result = params.get("doppelblick_result");
+  const result = params.get("result") ?? params.get("doppelblick_result");
+  const error = params.get("errorMessage");
+  const cancelled = params.has("doppelblick_cancelled");
+  const failed = params.has("doppelblick_failed");
   const question = params.get("doppelblick_question");
   const conversationId = params.get("doppelblick_conversation");
-  if (!result) return;
   if (conversationId && conversations.some((item) => item.id === conversationId)) {
     activeId = conversationId;
+  }
+  if (error || failed) {
+    copyStatus.textContent = "Der iPhone-Kurzbefehl ist fehlgeschlagen: " + (error || "Unbekannter Fehler.");
+  } else if (cancelled) {
+    copyStatus.textContent = "Der Doppelblick-Durchlauf wurde abgebrochen.";
+  } else if (!result) {
+    return;
+  }
+  if (!result) {
+    for (const key of ["doppelblick_cancelled", "doppelblick_failed", "errorMessage", "doppelblick_conversation"]) params.delete(key);
+    const remaining = params.toString();
+    history.replaceState({}, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
+    return;
   }
   if (!activeConversation()) createConversation();
   if (question && !activeConversation().messages.some((message) => message.role === "user" && message.text === question)) {
@@ -259,9 +283,13 @@ function receiveDoppelblickResult() {
     copyStatus.textContent = "Die Schlussantwort konnte nicht gespeichert werden. Sie bleibt in der Rücksprungadresse erhalten; prüfe den lokalen Speicher oder starte ein neues Gespräch.";
     return;
   }
+  params.delete("result");
   params.delete("doppelblick_result");
   params.delete("doppelblick_question");
   params.delete("doppelblick_conversation");
+  params.delete("doppelblick_cancelled");
+  params.delete("doppelblick_failed");
+  params.delete("errorMessage");
   const remaining = params.toString();
   history.replaceState({}, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
 }
