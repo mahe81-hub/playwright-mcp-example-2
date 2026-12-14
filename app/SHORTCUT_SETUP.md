@@ -1,50 +1,74 @@
 # Doppelblick auf dem iPhone einmalig verbinden
 
-Diese Einrichtung nutzt die offiziellen iPhone-Aktionen von Apple, ChatGPT und Claude. Sie benötigt **keinen API-Schlüssel, keinen eigenen Server und kein kostenpflichtiges Zusatzkonto**. Die Anfragen zählen aber zu den normalen Nutzungslimits deiner ChatGPT- und Claude-Konten.
+Diese Einrichtung nutzt ausschließlich die offiziellen iPhone-Aktionen von Apple, ChatGPT und Claude. Sie benötigt **keinen API-Schlüssel, keinen eigenen Server und kein kostenpflichtiges Zusatzkonto**. Die Anfragen zählen zu den normalen Nutzungslimits deiner ChatGPT- und Claude-Konten. Bei ausgeschöpftem Limit kann der Ablauf abbrechen.
 
 ## Voraussetzungen
 
 - ChatGPT und Claude sind auf dem iPhone installiert und angemeldet.
-- Apple Intelligence ist auf dem iPhone verfügbar und die ChatGPT-Erweiterung ist eingerichtet.
-- Die Claude-App ist aktuell und die Aktion **„Ask Claude“** ist in Kurzbefehle verfügbar.
+- Apple Intelligence und die ChatGPT-Erweiterung sind auf dem iPhone verfügbar und eingerichtet.
+- Die Claude-App ist aktuell; ihre Aktion **„Ask Claude“** ist in Kurzbefehle verfügbar.
 - iCloud-/Apple-Kurzbefehle ist aktiviert.
 
-Apple dokumentiert in Kurzbefehle die Aktion **„Use Model“** mit dem Modell **„Extension Model“ (ChatGPT)**. Claude dokumentiert die iOS-Aktion **„Ask Claude“**. Die Aktionen können Ausgaben an nachfolgende Schritte übergeben.
+Apple bestätigt, dass die Kurzbefehle-Aktion **„Use Model“** das **„Extension Model“ (ChatGPT)** verwenden kann. Anthropic bestätigt die iOS-Kurzbefehle-Aktion **„Ask Claude“**. Die Verfügbarkeit einzelner Aktionen hängt von Gerät, iOS-Version, Sprache, Region und App-Version ab.
+
+Offizielle Anleitungen:
+- [Apple: Apple Intelligence in Kurzbefehle verwenden](https://support.apple.com/guide/shortcuts/use-apple-intelligence-in-shortcuts-tpg3vrvwmclv/ios)
+- [Anthropic: Claude-App-Intents und Kurzbefehle auf iOS](https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios)
 
 ## Kurzbefehl erzeugen
 
 1. Öffne Apples App **Kurzbefehle**.
-2. Erstelle einen neuen Kurzbefehl. Unter iOS 27 kannst du die Funktion zum Beschreiben/Erstellen eines Kurzbefehls verwenden.
-3. Nenne ihn exakt **Doppelblick**.
-4. Lass ihn den folgenden Ablauf erstellen. Kontrolliere anschließend, dass die beiden „Use Model“-Aktionen wirklich **Extension Model / ChatGPT** verwenden und die Claude-Aktion wirklich **Ask Claude** ist.
+2. Erstelle einen neuen Kurzbefehl und nenne ihn exakt **Doppelblick**.
+3. Wenn deine Kurzbefehle-App das Erstellen durch Beschreibung anbietet, füge die folgende Anweisung ein.
+4. Kontrolliere danach jede Aktion und ihre Eingabe-/Ausgabevariable. Eine automatisch erzeugte Kurzbefehlsfolge ist nicht allein deshalb korrekt, weil sie sich speichern lässt.
 
 ### Beschreibung zum Einfügen in „Kurzbefehl beschreiben“
 
-> Erstelle einen Kurzbefehl namens Doppelblick. Er erhält als Eingabe einen JSON-Text mit den Schlüsseln „question“ und „returnUrl“. Wandle die Eingabe mit „Get Dictionary from Input“ in ein Wörterbuch um und lies beide Werte aus.
->
-> Schritt 1: Verwende die Kurzbefehle-Aktion „Use Model“ und wähle als Modell ausdrücklich „Extension Model“ (ChatGPT). Übergib den Wert „question“. Bitte ChatGPT, die Aufgabe eigenständig zu beantworten, Fakten und Annahmen zu trennen, Unsicherheiten offenzulegen und keine Quellen oder Tests zu erfinden. Speichere die Antwort als „ChatGPT-Erstantwort“.
->
-> Schritt 2: Verwende die Claude-Aktion „Ask Claude“. Übergib die ursprüngliche Frage und die ChatGPT-Erstantwort. Bitte Claude, die Antwort kritisch zu prüfen, konkrete Fehler und unbelegte Behauptungen zu benennen, richtige Punkte zu bestätigen und eine verbesserte Antwort vorzuschlagen. Speichere das Ergebnis als „Claude-Prüfung“.
->
-> Schritt 3: Verwende erneut „Use Model“ mit „Extension Model“ (ChatGPT). Übergib die ursprüngliche Frage, die ChatGPT-Erstantwort und die Claude-Prüfung. Bitte ChatGPT, Claudes Kritik Punkt für Punkt zu bewerten, berechtigte Korrekturen zu übernehmen, unbegründete Einwände zurückzuweisen und eine abschließende Antwort zu formulieren. Kennzeichne verbleibende Meinungsverschiedenheiten und Unsicherheiten. Erfinde keine Überprüfung.
->
-> Schritt 4: Verwende „URL kodieren“ für die abschließende ChatGPT-Antwort. Erstelle mit einer Text-Aktion die URL: Wert „returnUrl“, direkt gefolgt von „?doppelblick_result=“ und dem URL-kodierten Ergebnis. Öffne diese URL mit „URLs öffnen“, damit die Antwort in die Doppelblick-Web-App zurückkehrt.
->
-> Der Kurzbefehl soll bei fehlenden Eingabewerten mit einer verständlichen Fehlermeldung abbrechen. Er soll keine anderen Apps, Konten, Dateien oder Einstellungen verändern.
+Erstelle einen Kurzbefehl namens Doppelblick. Er erhält als Eingabe einen JSON-Text mit den Schlüsseln „question“ und „returnUrl“. Wandle die Eingabe mit „Get Dictionary from Input“ in ein Wörterbuch um und lies beide Werte aus. Falls einer fehlt oder leer ist, zeige eine verständliche Fehlermeldung und brich ab.
+
+**Schritt 1 – ChatGPT antwortet zuerst:**
+Verwende die Kurzbefehle-Aktion „Use Model“ und wähle ausdrücklich „Extension Model“ (ChatGPT). Übergib den Wert „question“. Bitte ChatGPT, die Aufgabe eigenständig zu beantworten, Fakten und Annahmen zu trennen, Unsicherheiten offenzulegen und keine Quellen, Tests oder Live-Prüfungen zu erfinden. Speichere die vollständige Ausgabe als „ChatGPT-Erstantwort“.
+
+**Schritt 2 – Claude antwortet und prüft ChatGPT:**
+Verwende die Claude-Aktion „Ask Claude“. Übergib sowohl „question“ als auch „ChatGPT-Erstantwort“. Die Anweisung an Claude muss ausdrücklich diese Reihenfolge enthalten:
+1. Beantworte zuerst die ursprüngliche Frage eigenständig und vollständig. Übernimm ChatGPTs Antwort nicht ungeprüft.
+2. Vergleiche danach deine Antwort mit „ChatGPT-Erstantwort“.
+3. Nenne konkrete Übereinstimmungen, Fehler, unbelegte Behauptungen, ausgelassene Risiken und echte Widersprüche. Begründe jeden Kritikpunkt. Bestätige ausdrücklich richtige Punkte.
+4. Kennzeichne Unsicherheiten und fehlende Belege. Behaupte keine Prüfung, die du nicht ausgeführt hast.
+Gib die eigenständige Antwort und die anschließende Gegenprüfung zusammen aus. Speichere die Ausgabe als „Claude-Gegenprüfung“.
+
+**Schritt 3 – ChatGPT prüft Claude und formuliert das Ergebnis:**
+Verwende erneut „Use Model“ mit „Extension Model“ (ChatGPT). Übergib „question“, „ChatGPT-Erstantwort“ und „Claude-Gegenprüfung“. Bitte ChatGPT, Claudes Einwände einzeln zu bewerten, berechtigte Korrekturen zu übernehmen und unbegründete Einwände zurückzuweisen. Es soll auch die ursprüngliche ChatGPT-Antwort kritisch prüfen, verbleibende Meinungsverschiedenheiten und Unsicherheiten nennen und eine verbesserte, vollständige Schlussantwort formulieren. Keine Einigkeit vortäuschen und keine Quellen oder Tests erfinden. Speichere die Ausgabe als „Doppelblick-Schlussantwort“.
+
+**Schritt 4 – Ergebnis zurückgeben:**
+Verwende die Aktion „URL kodieren“ für „Doppelblick-Schlussantwort“. Erstelle mit einer Text-Aktion eine URL aus dem Wert „returnUrl“, unmittelbar gefolgt von ?doppelblick_result= und dem URL-kodierten Ergebnis. Öffne diese URL mit „URLs öffnen“. Die Rückgabe muss eine normale HTTPS-Adresse der Doppelblick-Seite sein; keine API-Endpunkte verwenden.
+
+Der Kurzbefehl darf keine anderen Apps, Konten, Dateien oder Einstellungen verändern. Er darf keine API-Schlüssel, zusätzlichen Dienste oder kostenpflichtigen Aktionen verwenden.
 
 ## Danach
 
-1. Öffne Doppelblick wieder in Safari.
-2. Schreibe deine Frage und tippe auf **Nachricht hinzufügen**.
-3. Tippe auf **Doppelblick starten**.
-4. iOS startet den Kurzbefehl. ChatGPT antwortet zuerst, Claude prüft diese Antwort, ChatGPT erstellt daraus die Schlussantwort.
-5. Der Kurzbefehl öffnet Doppelblick wieder; die Schlussantwort erscheint im Gespräch.
+1. Öffne Doppelblick in Safari.
+2. Schreibe deine Frage und tippe auf **An beide KIs senden**.
+3. iOS sollte den Kurzbefehl **Doppelblick** öffnen.
+4. Der Kurzbefehl führt die drei Modellschritte nacheinander aus: ChatGPT-Erstantwort, Claude-Gegenprüfung, ChatGPT-Schlussantwort.
+5. Am Ende öffnet er die Doppelblick-Seite wieder. Die Schlussantwort sollte im Gespräch erscheinen.
+
+## Vor dem ersten echten Einsatz testen
+
+Nutze eine harmlose Testfrage, zum Beispiel: „Nenne drei Möglichkeiten, Wasser zu sparen.“ Prüfe dabei:
+- Werden tatsächlich alle drei Modellaktionen ausgeführt?
+- Erhält Claude sowohl die Frage als auch die ChatGPT-Erstantwort?
+- Erhält ChatGPT im letzten Schritt Claudes vollständige Gegenprüfung?
+- Öffnet sich am Ende die Doppelblick-Seite wieder und erscheint die Schlussantwort?
+
+Wenn ein Schritt fehlt, nicht als funktionierend betrachten. Erst die betreffende Aktion und ihre Variablen korrigieren.
 
 ## Wichtige Grenzen
 
-- Der Ablauf ist eine native iPhone-Kurzbefehls-Orchestrierung, keine heimliche Steuerung der ChatGPT- oder Claude-Oberflächen.
-- ChatGPT wird über Apples „Use Model“-Aktion und die ChatGPT-Erweiterung angesprochen; Claude über seine offizielle iOS-„Ask Claude“-Aktion.
-- Das ist keine Garantie für identische Modelle oder unbegrenzte Nutzung. Kostenlose Konten haben Nutzungslimits; wenn ein Limit erreicht ist, kann der Ablauf abbrechen.
+- Das ist eine native iPhone-Kurzbefehls-Orchestrierung, keine heimliche Steuerung der ChatGPT- oder Claude-Weboberflächen.
+- ChatGPT wird über Apples „Use Model“ mit „Extension Model“ angesprochen; Claude über seine offizielle iOS-„Ask Claude“-Aktion.
+- Die Modelle antworten nacheinander, nicht gleichzeitig. Claude sieht bei seiner Gegenprüfung die erste ChatGPT-Antwort; seine Antwort ist deshalb keine verblindete Erstbewertung.
+- Die Nutzung zählt zu den jeweiligen Kontolimits. Bei ausgeschöpftem kostenlosen Kontingent kann der Ablauf abbrechen. Keine kostenpflichtigen Alternativen aktivieren.
 - Die Antworten sind nicht automatisch wahr. Wichtige Aussagen müssen weiterhin anhand belastbarer Quellen geprüft werden.
-- Die Web-App speichert Gespräch und Ergebnis lokal im Browser. Der Kurzbefehl übergibt die Frage an die beiden Anbieter und bringt nur das Endergebnis zurück.
+- Die Web-App speichert Gespräch und Ergebnis lokal und unverschlüsselt in diesem Browser. Die Frage wird an die beiden Anbieter übermittelt; die Web-App selbst benötigt dafür keinen eigenen Server.
 - Wenn „Use Model“, „Extension Model“ oder „Ask Claude“ auf deinem Gerät nicht angeboten wird, nicht durch API-Schlüssel oder kostenpflichtige Dienste ersetzen. Dann ist diese native Brücke auf dem Gerät nicht verfügbar.
