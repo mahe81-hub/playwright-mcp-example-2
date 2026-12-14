@@ -255,7 +255,10 @@ function receiveDoppelblickResult() {
   if (question && !activeConversation().messages.some((message) => message.role === "user" && message.text === question)) {
     addMessage("user", "Du", question);
   }
-  addMessage("assistant", "Doppelblick · KI-Gegenprüfung", result);
+  if (!addMessage("assistant", "Doppelblick · KI-Gegenprüfung", result)) {
+    copyStatus.textContent = "Die Schlussantwort konnte nicht gespeichert werden. Sie bleibt in der Rücksprungadresse erhalten; prüfe den lokalen Speicher oder starte ein neues Gespräch.";
+    return;
+  }
   params.delete("doppelblick_result");
   params.delete("doppelblick_question");
   params.delete("doppelblick_conversation");
