@@ -237,10 +237,7 @@ function startDoppelblick() {
   cancelledCallback.searchParams.set("doppelblick_cancelled", "1");
   const errorCallback = new URL(callback);
   errorCallback.searchParams.set("doppelblick_failed", "1");
-  const payload = JSON.stringify({
-    question: transcript,
-    conversationId: conversation.id
-  });
+  const payload = JSON.stringify({ question: transcript });
   const shortcutUrl = "shortcuts://x-callback-url/run-shortcut"
     + "?name=Doppelblick&input=text&text=" + encodeURIComponent(payload)
     + "&x-success=" + encodeURIComponent(callback.toString())
