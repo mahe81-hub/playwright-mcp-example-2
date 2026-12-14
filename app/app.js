@@ -233,7 +233,8 @@ function startDoppelblick() {
   returnUrl.hash = "";
   const payload = JSON.stringify({
     question: transcript,
-    returnUrl: returnUrl.origin + returnUrl.pathname
+    returnUrl: returnUrl.origin + returnUrl.pathname,
+    conversationId: conversation.id
   });
   const shortcutUrl = "shortcuts://run-shortcut?name=Doppelblick&input=text&text=" + encodeURIComponent(payload);
   copyStatus.textContent = "Öffne den iPhone-Kurzbefehl „Doppelblick“ …";
@@ -245,7 +246,11 @@ function receiveDoppelblickResult() {
   const params = new URLSearchParams(location.search);
   const result = params.get("doppelblick_result");
   const question = params.get("doppelblick_question");
+  const conversationId = params.get("doppelblick_conversation");
   if (!result) return;
+  if (conversationId && conversations.some((item) => item.id === conversationId)) {
+    activeId = conversationId;
+  }
   if (!activeConversation()) createConversation();
   if (question && !activeConversation().messages.some((message) => message.role === "user" && message.text === question)) {
     addMessage("user", "Du", question);
@@ -253,6 +258,7 @@ function receiveDoppelblickResult() {
   addMessage("assistant", "Doppelblick · KI-Gegenprüfung", result);
   params.delete("doppelblick_result");
   params.delete("doppelblick_question");
+  params.delete("doppelblick_conversation");
   const remaining = params.toString();
   history.replaceState({}, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
 }
