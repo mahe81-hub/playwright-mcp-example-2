@@ -1,4 +1,4 @@
-const CACHE_NAME = "doppelblick-shell-v10";
+const CACHE_NAME = "doppelblick-shell-v11";
 const CACHE_PREFIX = "doppelblick-";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./compare.js", "./manifest.webmanifest", "./SHORTCUT_SETUP.md"];
 
