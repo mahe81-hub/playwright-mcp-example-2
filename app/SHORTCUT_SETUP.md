@@ -19,12 +19,12 @@ Offizielle Anleitungen:
 
 1. Öffne Apples App **Kurzbefehle**.
 2. Erstelle einen neuen Kurzbefehl und nenne ihn exakt **Doppelblick**.
-3. Wenn deine Kurzbefehle-App das Erstellen durch Beschreibung anbietet, füge die folgende Anweisung ein.
+3. Wenn deine Kurzbefehle-App das Erstellen durch Beschreibung anbietet, kannst du die folgende Anweisung verwenden. Falls diese Funktion fehlt, erstelle die Aktionen nach der anschließenden manuellen Anleitung.
 4. Kontrolliere danach jede Aktion und ihre Eingabe-/Ausgabevariable. Eine automatisch erzeugte Kurzbefehlsfolge ist nicht allein deshalb korrekt, weil sie sich speichern lässt.
 
 ### Beschreibung zum Einfügen in „Kurzbefehl beschreiben“
 
-Erstelle einen Kurzbefehl namens Doppelblick. Er erhält als Eingabe einen JSON-Text mit den Schlüsseln „question“ und „conversationId“. Wandle die Eingabe mit „Get Dictionary from Input“ in ein Wörterbuch um und lies beide Werte aus. Falls einer fehlt oder leer ist, zeige eine verständliche Fehlermeldung und brich ab.
+Erstelle einen Kurzbefehl namens Doppelblick. Er erhält als Eingabe einen JSON-Text mit dem Schlüssel „question“. Wandle die Eingabe mit „Get Dictionary from Input“ in ein Wörterbuch um und lies den Wert „question“ aus. Falls er fehlt oder leer ist, zeige eine verständliche Fehlermeldung und brich ab.
 
 **Schritt 1 – ChatGPT antwortet zuerst:**
 Verwende die Kurzbefehle-Aktion „Use Model“ und wähle ausdrücklich „Extension Model“ (ChatGPT). Übergib den Wert „question“. Bitte ChatGPT, die Aufgabe eigenständig zu beantworten, Fakten und Annahmen zu trennen, Unsicherheiten offenzulegen und keine Quellen, Tests oder Live-Prüfungen zu erfinden. Speichere die vollständige Ausgabe als „ChatGPT-Erstantwort“.
@@ -44,6 +44,19 @@ Verwende erneut „Use Model“ mit „Extension Model“ (ChatGPT). Übergib �
 Gib „Doppelblick-Schlussantwort“ als letzten Text-Ausgabewert des Kurzbefehls zurück. Öffne keine selbst zusammengesetzte URL und verwende keine zusätzliche URL-Kodierung. Die App startet den Kurzbefehl über Apples dokumentierte x-callback-URL. iOS hängt die Schlussantwort automatisch als Parameter „result“ an die Rücksprungadresse an und öffnet Doppelblick wieder. Bei Abbruch oder Fehler verwendet iOS die getrennten Rücksprungadressen für „x-cancel“ beziehungsweise „x-error“.
 
 Der Kurzbefehl darf keine anderen Apps, Konten, Dateien oder Einstellungen verändern. Er darf keine API-Schlüssel, zusätzlichen Dienste oder kostenpflichtigen Aktionen verwenden.
+
+### Manuelle Einrichtung – falls „Kurzbefehl beschreiben“ fehlt
+
+Füge die folgenden Aktionen in genau dieser Reihenfolge hinzu. In der Suche der Kurzbefehle-App können Aktionsnamen je nach Systemsprache übersetzt angezeigt werden:
+
+1. **Wörterbuch aus Eingabe abrufen** („Get Dictionary from Input“). Als Eingabe dient die übergebene Kurzbefehleingabe.
+2. **Wörterbuchwert abrufen** („Get Dictionary Value“). Schlüssel: `question`. Speichere den Wert als ursprüngliche Frage.
+3. **Modell verwenden** („Use Model“). Modell: **Extension Model / ChatGPT**. Eingabe: eine Anweisung zur eigenständigen Beantwortung plus die Variable „question“. Folgefragen/Follow Up ausschalten. Ausgabe als „ChatGPT-Erstantwort“ weiterverwenden.
+4. **Ask Claude**. Eingabe: die ursprüngliche Frage und die Variable „ChatGPT-Erstantwort“, mit der oben beschriebenen Reihenfolge: erst eigenständig antworten, dann ChatGPT kritisch prüfen. Ausgabe als „Claude-Gegenprüfung“ weiterverwenden.
+5. **Modell verwenden** („Use Model“). Wieder **Extension Model / ChatGPT**. Eingabe: ursprüngliche Frage, ChatGPT-Erstantwort und Claude-Gegenprüfung. ChatGPT soll die Kritik einzeln bewerten und die Schlussantwort formulieren. Folgefragen/Follow Up ausschalten.
+6. **Text**. Füge als einzigen Inhalt die Ausgabe der zweiten „Use Model“-Aktion ein. Diese Text-Aktion muss die letzte Aktion sein, damit iOS die Schlussantwort als Kurzbefehls-Ergebnis zurückgeben kann.
+
+Füge **keine** Aktion zum Öffnen einer URL hinzu. Die Rückkehr zur App übernimmt die x-callback-Adresse, mit der Doppelblick den Kurzbefehl startet.
 
 ## Danach
 
