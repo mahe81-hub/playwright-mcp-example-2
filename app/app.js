@@ -149,7 +149,7 @@ function render() {
     const empty = element("div", "empty-state");
     empty.append(element("div", "spark", "✦"));
     empty.append(element("h3", "", "Ein Gedanke. Zwei Blickwinkel."));
-    empty.append(element("p", "", "Schreibe deine Aufgabe. Danach kannst du den Text bewusst an ChatGPT oder Claude übergeben und die Antwort hier speichern."));
+    empty.append(element("p", "", "Schreibe deine Aufgabe und starte Doppelblick. Nach der einmaligen Kurzbefehl-Einrichtung prüfen ChatGPT und Claude die Antworten nacheinander."));
     messagesEl.append(empty);
   } else {
     for (const message of conversation.messages) {
