@@ -7,7 +7,6 @@ Diese Einrichtung nutzt ausschließlich die offiziellen iPhone-Aktionen von Appl
 - ChatGPT und Claude sind auf dem iPhone installiert und angemeldet.
 - Apple Intelligence und die ChatGPT-Erweiterung sind auf dem iPhone verfügbar und eingerichtet.
 - Die Claude-App ist aktuell; ihre Aktion **„Ask Claude“** ist in Kurzbefehle verfügbar.
-- iCloud-/Apple-Kurzbefehle ist aktiviert.
 
 Apple bestätigt, dass die Kurzbefehle-Aktion **„Use Model“** das **„Extension Model“ (ChatGPT)** verwenden kann. Anthropic bestätigt die iOS-Kurzbefehle-Aktion **„Ask Claude“**. Die Verfügbarkeit einzelner Aktionen hängt von Gerät, iOS-Version, Sprache, Region und App-Version ab.
 
