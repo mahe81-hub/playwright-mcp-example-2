@@ -242,7 +242,10 @@ function startDoppelblick() {
 function receiveDoppelblickResult() {
   const callback = readShortcutCallback(location.search);
   if (!callback.hasCallback) return;
-  if (callback.conversationId && conversations.some((item) => item.id === callback.conversationId)) activeId = callback.conversationId;
+  const matchingConversation = callback.conversationId
+    ? conversations.find((item) => item.id === callback.conversationId)
+    : null;
+  if (matchingConversation) activeId = matchingConversation.id;
   if (callback.error || callback.failed) {
     copyStatus.textContent = "Der iPhone-Kurzbefehl ist fehlgeschlagen: " + (callback.error || "Unbekannter Fehler.");
   } else if (callback.cancelled) {
@@ -250,9 +253,10 @@ function receiveDoppelblickResult() {
   } else if (typeof callback.result !== "string" || !callback.result.trim()) {
     copyStatus.textContent = "Der Kurzbefehl ist ohne Schlussantwort zurückgekehrt. Prüfe, ob seine letzte Aktion den Text der zweiten ChatGPT-Antwort zurückgibt.";
   } else {
-    if (!activeConversation()) createConversation();
-    if (callback.question && !activeConversation().messages.some((message) => message.role === "user" && message.text === callback.question)) {
-      if (!addMessage("user", "Du", callback.question)) return;
+    if (!matchingConversation) {
+      createConversation();
+      if (!activeConversation()) return;
+      if (callback.question && !addMessage("user", "Du", callback.question)) return;
     }
     if (callback.result.length > 12000) {
       copyStatus.textContent = "Die Schlussantwort ist länger als das sichere lokale Nachrichtenlimit. Sie wurde nicht gekürzt gespeichert; der Rücksprung bleibt zur Wiederherstellung in der Adresszeile erhalten.";
