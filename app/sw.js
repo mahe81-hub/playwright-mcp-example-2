@@ -1,6 +1,6 @@
-const CACHE_NAME = "doppelblick-shell-v11";
+const CACHE_NAME = "doppelblick-shell-v12";
 const CACHE_PREFIX = "doppelblick-";
-const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./compare.js", "./manifest.webmanifest", "./SHORTCUT_SETUP.md"];
+const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./compare.js", "./callback.js", "./manifest.webmanifest", "./SHORTCUT_SETUP.md"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));

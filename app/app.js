@@ -1,4 +1,5 @@
 import { compareAnswers } from "./compare.js";
+import { buildShortcutLaunchUrl, readShortcutCallback, clearShortcutCallback } from "./callback.js";
 
 const STORAGE_KEY = "doppelblick-local-v1";
 const MAX_CONVERSATIONS = 50;
@@ -225,68 +226,43 @@ function startDoppelblick() {
     copyStatus.textContent = "Schreibe zuerst deine Frage und füge sie dem Gespräch hinzu.";
     return;
   }
-  const transcript = conversation.messages.map((message) =>
-    message.author + ":\n" + message.text
-  ).join("\n\n").slice(-MAX_HANDOFF_CHARS);
-  const returnUrl = new URL(location.href);
-  returnUrl.search = "";
-  returnUrl.hash = "";
-  const callback = new URL(returnUrl.origin + returnUrl.pathname);
-  callback.searchParams.set("doppelblick_conversation", conversation.id);
-  const cancelledCallback = new URL(callback);
-  cancelledCallback.searchParams.set("doppelblick_cancelled", "1");
-  const errorCallback = new URL(callback);
-  errorCallback.searchParams.set("doppelblick_failed", "1");
-  const payload = JSON.stringify({ question: transcript });
-  const shortcutUrl = "shortcuts://x-callback-url/run-shortcut"
-    + "?name=Doppelblick&input=text&text=" + encodeURIComponent(payload)
-    + "&x-success=" + encodeURIComponent(callback.toString())
-    + "&x-cancel=" + encodeURIComponent(cancelledCallback.toString())
-    + "&x-error=" + encodeURIComponent(errorCallback.toString());
+  const transcript = conversation.messages.map((message) => message.author + ":\n" + message.text).join("\n\n").slice(-MAX_HANDOFF_CHARS);
+  let shortcutUrl;
+  try {
+    shortcutUrl = buildShortcutLaunchUrl({ pageUrl: location.href, conversationId: conversation.id, transcript });
+  } catch {
+    copyStatus.textContent = "Doppelblick konnte den iPhone-Kurzbefehl nicht vorbereiten. Prüfe die Einrichtungsanleitung und die HTTPS-Adresse.";
+    return;
+  }
   copyStatus.textContent = "Öffne den iPhone-Kurzbefehl „Doppelblick“ …";
-  // This navigation is intentionally triggered directly by the user's tap.
+  // Navigation is intentionally initiated directly by the user's tap.
   location.href = shortcutUrl;
 }
 
 function receiveDoppelblickResult() {
-  const params = new URLSearchParams(location.search);
-  const result = params.get("result") ?? params.get("doppelblick_result");
-  const error = params.get("errorMessage");
-  const cancelled = params.has("doppelblick_cancelled");
-  const failed = params.has("doppelblick_failed");
-  const question = params.get("doppelblick_question");
-  const conversationId = params.get("doppelblick_conversation");
-  if (conversationId && conversations.some((item) => item.id === conversationId)) {
-    activeId = conversationId;
-  }
-  if (error || failed) {
-    copyStatus.textContent = "Der iPhone-Kurzbefehl ist fehlgeschlagen: " + (error || "Unbekannter Fehler.");
-  } else if (cancelled) {
+  const callback = readShortcutCallback(location.search);
+  if (!callback.hasCallback) return;
+  if (callback.conversationId && conversations.some((item) => item.id === callback.conversationId)) activeId = callback.conversationId;
+  if (callback.error || callback.failed) {
+    copyStatus.textContent = "Der iPhone-Kurzbefehl ist fehlgeschlagen: " + (callback.error || "Unbekannter Fehler.");
+  } else if (callback.cancelled) {
     copyStatus.textContent = "Der Doppelblick-Durchlauf wurde abgebrochen.";
-  } else if (!result) {
-    return;
+  } else if (typeof callback.result !== "string" || !callback.result.trim()) {
+    copyStatus.textContent = "Der Kurzbefehl ist ohne Schlussantwort zurückgekehrt. Prüfe, ob seine letzte Aktion den Text der zweiten ChatGPT-Antwort zurückgibt.";
+  } else {
+    if (!activeConversation()) createConversation();
+    if (callback.question && !activeConversation().messages.some((message) => message.role === "user" && message.text === callback.question)) {
+      if (!addMessage("user", "Du", callback.question)) return;
+    }
+    if (callback.result.length > 12000) {
+      copyStatus.textContent = "Die Schlussantwort ist länger als das sichere lokale Nachrichtenlimit. Sie wurde nicht gekürzt gespeichert; der Rücksprung bleibt zur Wiederherstellung in der Adresszeile erhalten.";
+      return;
+    }
+    if (!addMessage("assistant", "Doppelblick · KI-Gegenprüfung", callback.result)) return;
+    copyStatus.textContent = "Doppelblick ist abgeschlossen. Die Schlussantwort wurde diesem Gespräch hinzugefügt.";
   }
-  if (!result) {
-    for (const key of ["doppelblick_cancelled", "doppelblick_failed", "errorMessage", "doppelblick_conversation"]) params.delete(key);
-    const remaining = params.toString();
-    history.replaceState({}, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
-    return;
-  }
-  if (!activeConversation()) createConversation();
-  if (question && !activeConversation().messages.some((message) => message.role === "user" && message.text === question)) {
-    addMessage("user", "Du", question);
-  }
-  if (!addMessage("assistant", "Doppelblick · KI-Gegenprüfung", result)) {
-    copyStatus.textContent = "Die Schlussantwort konnte nicht gespeichert werden. Sie bleibt in der Rücksprungadresse erhalten; prüfe den lokalen Speicher oder starte ein neues Gespräch.";
-    return;
-  }
-  params.delete("result");
-  params.delete("doppelblick_result");
-  params.delete("doppelblick_question");
-  params.delete("doppelblick_conversation");
-  params.delete("doppelblick_cancelled");
-  params.delete("doppelblick_failed");
-  params.delete("errorMessage");
+  const params = new URLSearchParams(location.search);
+  clearShortcutCallback(params);
   const remaining = params.toString();
   history.replaceState({}, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
 }

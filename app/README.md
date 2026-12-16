@@ -1,35 +1,34 @@
-# Doppelblick — lokaler iPhone-Prototyp
+# Doppelblick — iPhone-PWA mit nativer Kurzbefehle-Brücke
 
-Dies ist zunächst nur eine statische Oberfläche. Sie enthält **keine KI-Anbindung**, führt keine API-Aufrufe aus und sendet keine Gesprächsdaten an einen Server.
+Doppelblick speichert Gespräche lokal im Browser und kann nach einer einmaligen Einrichtung den offiziellen iOS-Kurzbefehl Doppelblick starten.
 
-## Funktionen
+## Geplanter Ablauf
 
-- Responsive Oberfläche für iPhone und Desktop.
-- Lokale Gesprächsliste und Verlauf über `localStorage`.
-- Manuelles Kopieren eines Gesprächs an ChatGPT oder Claude; die Übergabe ist auf 24.000 Zeichen begrenzt und bevorzugt die neuesten Nachrichten.
-- Manuelles Einfügen der Antworten zurück in den Verlauf.
-- Fehlgeschlagene lokale Speichervorgänge werden erkannt und die betroffene Änderung wird zurückgenommen.
-- Offline-Shell über einen Service Worker, sobald die App einmal über HTTPS geladen wurde.
-- Keine externen JavaScript-Bibliotheken, Analytics oder eingebetteten Drittanbieter.
+1. ChatGPT (Apple-Kurzbefehle-Aktion „Use Model“ / „Extension Model“) erstellt eine eigenständige Erstantwort.
+2. Die offizielle Claude-iOS-Aktion „Ask Claude“ beantwortet die Frage und prüft zusätzlich ChatGPTs Antwort.
+3. ChatGPT bewertet Claudes Einwände und formuliert die Schlussantwort.
+4. Apples x-callback-URL gibt das Ergebnis an das ursprüngliche Doppelblick-Gespräch zurück.
+
+Das ist eine native, vom Nutzer gestartete iOS-Automation. Es ist keine Steuerung angemeldeter ChatGPT-/Claude-Weboberflächen, kein API-Relay und kein Hintergrunddienst. Die Modelle laufen nacheinander, nicht gleichzeitig.
+
+## Einmalige Einrichtung
+
+Siehe SHORTCUT_SETUP.md. Die Einrichtung muss auf dem iPhone in Apples Kurzbefehle-App erfolgen. Doppelblick kann einen iOS-Kurzbefehl nicht selbst installieren oder signieren.
+
+Voraussetzungen und Aktionsverfügbarkeit hängen von Gerät, iOS-Version, Sprache, Region und App-Version ab. Wenn „Extension Model“ oder „Ask Claude“ nicht verfügbar ist, ist diese Verbindung auf dem Gerät nicht einsatzbereit. Keine API-Schlüssel, kostenpflichtigen Dienste oder Browser-Automation als Ersatz verwenden.
+
+## Kosten und Datenfluss
+
+- Keine Modell-API-Schlüssel, API-Aufrufe, eigenen Server oder zusätzlichen kostenpflichtigen Dienste.
+- Die Modellanfragen laufen über die offiziellen ChatGPT-/Claude-/Apple-Funktionen und zählen zu den jeweiligen Kontolimits. Bei ausgeschöpftem Free-Kontingent kann ein Schritt abbrechen.
+- Die Frage und der Gesprächsverlauf werden an die jeweiligen Anbieter übermittelt.
+- Gespräch und Ergebnis werden lokal und unverschlüsselt in diesem Browser gespeichert. Keine Passwörter oder besonders vertraulichen Inhalte speichern.
+- Es gibt keine automatische Synchronisierung oder Cloud-Sicherung.
+
+## Verifikation
+
+Automatisierte Tests prüfen die Erzeugung der Shortcuts-URL, die korrekte Kodierung der Rücksprungparameter sowie Erfolg-, Abbruch- und Fehlerauswertung. Sie ersetzen keinen echten iPhone-Test. Die komplette Aktionenkette muss auf dem Zielgerät einmal praktisch getestet werden.
 
 ## Lokal testen
 
-Die Dateien in `app/` können mit einem lokalen statischen HTTP-Server bereitgestellt werden. Für Service Worker und die iPhone-Installation ist HTTPS erforderlich (localhost ist für lokale Tests eine Ausnahme).
-
-## Auf dem iPhone installieren (später, nach Freigabe einer Hosting-Variante)
-
-1. Die App über eine HTTPS-Adresse in Safari öffnen.
-2. Teilen → „Zum Home-Bildschirm“.
-3. Die App über das neue Symbol starten.
-
-Es wurde kein Hosting eingerichtet und nichts veröffentlicht.
-
-## Datenschutz und Grenzen
-
-- Der Gesprächsverlauf liegt im lokalen Browser-Speicher dieses Geräts.
-- **Wichtig: localStorage ist nicht verschlüsselt.** Auf gemeinsam genutzten oder entsperrten Geräten können andere Personen mit Zugriff auf das Browserprofil die Daten möglicherweise lesen. Bis eine sichere Speicherung mit Verschlüsselung und Geräteschutz umgesetzt ist, keine Passwörter, Zugangsdaten oder besonders vertraulichen Inhalte speichern.
-- Löschen entfernt das ausgewählte Gespräch aus diesem lokalen Speicher; es ist keine sichere Datenlöschung auf Speichermedien garantiert.
-- Es gibt noch keine Synchronisierung zwischen Geräten und keine Cloud-Sicherung.
-- Die Übergabe an ChatGPT oder Claude ist manuell. Der Browser kopiert den Text nur nach einem ausdrücklichen Tastendruck; beim Einfügen in einen externen Dienst verlassen die Daten dieses Gerät.
-- Eine restriktive Content Security Policy ist als Meta-Policy gesetzt. Vor einem Hosting müssen zusätzlich geeignete HTTP-Sicherheitsheader serverseitig eingerichtet und geprüft werden (insbesondere CSP, HSTS, Referrer-Policy und Permissions-Policy).
-- Ein automatischer Zwei-Modell-Betrieb ist nicht enthalten.
+Die Dateien in app/ können mit einem lokalen statischen HTTP-Server bereitgestellt werden. Für Service Worker und iPhone-Installation ist HTTPS erforderlich (localhost ist für lokale Tests eine Ausnahme).
