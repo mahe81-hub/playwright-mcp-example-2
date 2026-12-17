@@ -4,19 +4,19 @@ import { buildShortcutLaunchUrl, readShortcutCallback, clearShortcutCallback } f
 
 test("builds an encoded shortcut URL with same-origin success, cancel and error callbacks", () => {
   const transcript = "Du:\nPrüfe 50 % & Rückkehr? äöü";
-  const url = new URL(buildShortcutLaunchUrl({ pageUrl: "https://example.github.io/doppelblick/?old=1#chat", conversationId: "conversation-123", transcript }));
+  const url = new URL(buildShortcutLaunchUrl({ pageUrl: "https://example.github.io/doppelblick/?old=1#chat", conversationId: "conversation-123", question: "Was ist die eigentliche Frage?", transcript }));
   assert.equal(url.protocol, "shortcuts:"); assert.equal(url.hostname, "x-callback-url"); assert.equal(url.pathname, "/run-shortcut");
   assert.equal(url.searchParams.get("name"), "Doppelblick"); assert.equal(url.searchParams.get("input"), "text");
-  assert.deepEqual(JSON.parse(url.searchParams.get("text")), { question: transcript });
+  assert.deepEqual(JSON.parse(url.searchParams.get("text")), { question: "Was ist die eigentliche Frage?", context: transcript });
   const success = new URL(url.searchParams.get("x-success"));
-  assert.equal(success.origin, "https://example.github.io"); assert.equal(success.searchParams.get("doppelblick_conversation"), "conversation-123"); assert.equal(success.searchParams.get("doppelblick_question"), transcript);
+  assert.equal(success.origin, "https://example.github.io"); assert.equal(success.searchParams.get("doppelblick_conversation"), "conversation-123"); assert.equal(success.searchParams.get("doppelblick_question"), "Was ist die eigentliche Frage?");
   assert.equal(new URL(url.searchParams.get("x-cancel")).searchParams.get("doppelblick_cancelled"), "1");
   assert.equal(new URL(url.searchParams.get("x-error")).searchParams.get("doppelblick_failed"), "1");
 });
 
 test("rejects insecure non-local origins and incomplete payloads", () => {
-  assert.throws(() => buildShortcutLaunchUrl({ pageUrl: "http://example.com/app", conversationId: "c1", transcript: "question" }), /HTTPS/);
-  assert.throws(() => buildShortcutLaunchUrl({ pageUrl: "https://example.com/app", conversationId: "", transcript: "question" }), /Invalid/);
+  assert.throws(() => buildShortcutLaunchUrl({ pageUrl: "http://example.com/app", conversationId: "c1", question: "question", transcript: "context" }), /HTTPS/);
+  assert.throws(() => buildShortcutLaunchUrl({ pageUrl: "https://example.com/app", conversationId: "", question: "question", transcript: "context" }), /Invalid/);
 });
 
 test("parses success and preserves unrelated query parameters", () => {
