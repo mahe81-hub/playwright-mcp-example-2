@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Doppelblick – gemeinsamer Chat",
   "short_name": "Doppelblick",
-  "description": "Kostenfreier lokaler iPhone-Arbeitsraum für manuelle ChatGPT- und Claude-Gegenprüfung.",
+  "description": "Lokaler iPhone-Arbeitsraum für die wechselseitige ChatGPT- und Claude-Gegenprüfung über Kurzbefehle.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

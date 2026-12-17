@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111827">
-  <meta name="description" content="Kostenfreier, lokaler Arbeitsraum für den manuellen Austausch und die gegenseitige Prüfung von ChatGPT- und Claude-Antworten.">
+  <meta name="description" content="iPhone-Arbeitsraum für eine wechselseitige ChatGPT- und Claude-Prüfung über Apple Kurzbefehle.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,9 +19,9 @@
       <div class="brand-mark" aria-hidden="true">D</div>
       <div class="brand-copy">
         <h1>Doppelblick</h1>
-        <p>ChatGPT + Claude · manueller Prüfablauf</p>
+        <p>ChatGPT + Claude · iPhone-KI-Zusammenarbeit</p>
       </div>
-      <span class="local-pill"><span></span> Nur auf diesem Gerät</span>
+      <span class="local-pill"><span></span> Lokal gespeichert</span>
     </header>
 
     <main class="workspace">
@@ -31,7 +31,7 @@
           <button id="new-chat" class="icon-button" type="button" aria-label="Neues Gespräch" title="Neues Gespräch">＋</button>
         </div>
         <div id="conversation-list" class="conversation-list"></div>
-        <p class="privacy-note">Gespräche bleiben lokal und unverschlüsselt in diesem Browser. Keine automatische KI-Verbindung; du kontrollierst jede manuelle Übergabe.</p>
+        <p class="privacy-note">Gespräche werden lokal und unverschlüsselt in diesem Browser gespeichert. Beim Start übermittelt der Kurzbefehl deine Frage an ChatGPT und Claude.</p>
       </aside>
 
       <section class="chat-panel" aria-label="Chat">
@@ -44,24 +44,29 @@
         </div>
 
         <div id="notice" class="prototype-notice" role="status">
-          <strong>Manueller Zwei-Modell-Arbeitsplatz – ohne API-Kosten.</strong>
-          <span>Doppelblick verbindet sich nicht automatisch mit den KI-Konten. Kopiere den Auftrag zu ChatGPT oder Claude, füge die Antwort hier ein und übergib anschließend den gesamten Verlauf an den anderen Dienst zur Gegenprüfung. Es gibt keine Modell-API-Aufrufe und keine automatische Übertragung.</span>
+          <strong>Dein gemeinsamer KI-Prüfplatz.</strong>
+          <span>Nach einmaliger Einrichtung führt ein iPhone-Kurzbefehl drei Schritte aus: ChatGPT antwortet, Claude prüft die Antwort, ChatGPT bewertet die Kritik und formuliert das Ergebnis. Keine eigenen API-Schlüssel oder Server erforderlich. Die Nutzung zählt zu den jeweiligen Kontolimits.</span>
         </div>
 
         <div id="messages" class="messages" aria-live="polite" aria-label="Nachrichtenverlauf"></div>
 
-        <section class="handoff-panel" aria-label="Manuelle Übergabe">
+        <section class="handoff-panel" aria-label="Automatische Doppelblick-Prüfung">
           <div class="handoff-copy">
-            <h3>Assistenten einbeziehen</h3>
-            <p>Ablauf: Auftrag kopieren → Antwort speichern → Gegenprüfung beim anderen Dienst anfordern. Jede Übergabe bleibt unter deiner Kontrolle.</p>
+            <h3>Beide KIs gemeinsam arbeiten lassen</h3>
+            <p>Einmal einrichten: Danach werden ChatGPT und Claude nacheinander befragt. Die abschließende Gegenprüfung kehrt in dieses Gespräch zurück.</p>
           </div>
           <div class="handoff-actions">
-            <button id="copy-chatgpt" class="provider-button chatgpt" type="button">Text für ChatGPT kopieren</button>
-            <a class="provider-button chatgpt-link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT öffnen ↗</a>
-            <button id="copy-claude" class="provider-button claude" type="button">Text für Claude kopieren</button>
-            <a class="provider-button claude-link" href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude öffnen ↗</a>
+            <button id="start-doppelblick" class="provider-button chatgpt" type="button">Doppelblick starten ↗</button>
+            <a class="provider-button claude-link" href="./SHORTCUT_SETUP.md" target="_blank" rel="noopener noreferrer">Einrichtung ansehen</a>
           </div>
           <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+          <details class="manual-fallback">
+            <summary>Manuelle Übergabe (Ersatzweg)</summary>
+            <div class="handoff-actions">
+              <button id="handoff-chatgpt" class="provider-button chatgpt" type="button">An ChatGPT übergeben ↗</button>
+              <button id="handoff-claude" class="provider-button claude" type="button">An Claude übergeben ↗</button>
+            </div>
+          </details>
         </section>
 
         <form id="message-form" class="composer">
@@ -69,7 +74,7 @@
           <textarea id="message-input" rows="2" maxlength="8000" placeholder="Schreibe deine Nachricht …" required></textarea>
           <div class="composer-footer">
             <span>Bis zu 8.000 Zeichen · lokal gespeichert</span>
-            <button class="send-button" type="submit">Nachricht hinzufügen <span aria-hidden="true">↑</span></button>
+            <button class="send-button" type="submit">An beide KIs senden <span aria-hidden="true">↑</span></button>
           </div>
         </form>
 
@@ -85,9 +90,22 @@
             <button type="submit">Antwort speichern</button>
           </div>
         </form>
+
+        <section class="comparison-panel" aria-label="Texte vergleichen">
+          <div class="comparison-heading">
+            <div>
+              <h3>Manueller Textvergleich</h3>
+              <p>Vergleicht manuell gespeicherte ChatGPT- und Claude-Texte. Das ist kein KI-Konsens und keine Wahrheitsprüfung.</p>
+            </div>
+            <button id="compare-answers" type="button">Antworten vergleichen</button>
+          </div>
+          <div id="comparison-result" class="comparison-result" role="status" aria-live="polite">
+            Speichere zuerst je eine Antwort von ChatGPT und Claude.
+          </div>
+        </section>
       </section>
     </main>
   </div>
-  <script src="./app.js" defer></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

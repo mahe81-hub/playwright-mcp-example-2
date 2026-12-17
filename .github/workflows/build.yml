@@ -51,5 +51,7 @@ jobs:
         run: npm run test:security
       - name: Check iPhone PWA JavaScript syntax
         run: node --check app/app.js
+      - name: Test Doppelblick iPhone callback flow
+        run: node --test tests/doppelblick-callback.test.mjs
       - name: Test Doppelblick Recovery app
         run: node --test recovery-v2.4/tests/*.test.js
