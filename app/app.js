@@ -227,9 +227,10 @@ function startDoppelblick() {
     return;
   }
   const transcript = conversation.messages.map((message) => message.author + ":\n" + message.text).join("\n\n").slice(-MAX_HANDOFF_CHARS);
+  const question = [...conversation.messages].reverse().find((message) => message.role === "user")?.text ?? "";
   let shortcutUrl;
   try {
-    shortcutUrl = buildShortcutLaunchUrl({ pageUrl: location.href, conversationId: conversation.id, transcript });
+    shortcutUrl = buildShortcutLaunchUrl({ pageUrl: location.href, conversationId: conversation.id, question, transcript });
   } catch {
     copyStatus.textContent = "Doppelblick konnte den iPhone-Kurzbefehl nicht vorbereiten. Prüfe die Einrichtungsanleitung und die HTTPS-Adresse.";
     return;
