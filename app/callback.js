@@ -1,15 +1,15 @@
 const CALLBACK_KEYS = ["result", "doppelblick_result", "doppelblick_question", "doppelblick_conversation", "doppelblick_cancelled", "doppelblick_failed", "errorMessage"];
 
-export function buildShortcutLaunchUrl({ pageUrl, conversationId, transcript }) {
-  if (typeof pageUrl !== "string" || typeof conversationId !== "string" || !conversationId || typeof transcript !== "string" || !transcript.trim()) throw new TypeError("Invalid Doppelblick shortcut input");
+export function buildShortcutLaunchUrl({ pageUrl, conversationId, question, transcript }) {
+  if (typeof pageUrl !== "string" || typeof conversationId !== "string" || !conversationId || typeof question !== "string" || !question.trim() || question.length > 8000 || typeof transcript !== "string" || !transcript.trim() || transcript.length > 24000) throw new TypeError("Invalid Doppelblick shortcut input");
   const page = new URL(pageUrl);
   if (page.protocol !== "https:" && page.hostname !== "localhost" && page.hostname !== "127.0.0.1") throw new TypeError("Doppelblick callback requires HTTPS");
   const callback = new URL(page.origin + page.pathname);
   callback.searchParams.set("doppelblick_conversation", conversationId);
-  callback.searchParams.set("doppelblick_question", transcript);
+  callback.searchParams.set("doppelblick_question", question.trim());
   const cancelled = new URL(callback); cancelled.searchParams.set("doppelblick_cancelled", "1");
   const failed = new URL(callback); failed.searchParams.set("doppelblick_failed", "1");
-  const params = new URLSearchParams({ name: "Doppelblick", input: "text", text: JSON.stringify({ question: transcript }), "x-success": callback.toString(), "x-cancel": cancelled.toString(), "x-error": failed.toString() });
+  const params = new URLSearchParams({ name: "Doppelblick", input: "text", text: JSON.stringify({ question: question.trim(), context: transcript }), "x-success": callback.toString(), "x-cancel": cancelled.toString(), "x-error": failed.toString() });
   return "shortcuts://x-callback-url/run-shortcut?" + params.toString();
 }
 
