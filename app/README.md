@@ -4,7 +4,7 @@ Doppelblick speichert Gespräche lokal im Browser und kann nach einer einmaligen
 
 ## Geplanter Ablauf
 
-1. ChatGPT (Apple-Kurzbefehle-Aktion „Use Model“ / „Extension Model“) erstellt eine eigenständige Erstantwort.
+1. ChatGPT (Apple-Kurzbefehle-Aktion „Use Model“ / „Extension Model“) beantwortet die letzte Nutzerfrage eigenständig; der bisherige Gesprächsverlauf wird separat als Kontext übergeben.
 2. Die offizielle Claude-iOS-Aktion „Ask Claude“ beantwortet die Frage und prüft zusätzlich ChatGPTs Antwort.
 3. ChatGPT bewertet Claudes Einwände und formuliert die Schlussantwort.
 4. Apples x-callback-URL gibt das Ergebnis an das ursprüngliche Doppelblick-Gespräch zurück.
