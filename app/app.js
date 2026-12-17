@@ -81,10 +81,11 @@ function createConversation() {
       ? previousActiveId
       : conversations[0]?.id ?? null;
     render();
-    return;
+    return null;
   }
   render();
   messageInput.focus();
+  return item;
 }
 
 function activeConversation() {
@@ -255,8 +256,11 @@ function receiveDoppelblickResult() {
     copyStatus.textContent = "Der Kurzbefehl ist ohne Schlussantwort zurückgekehrt. Prüfe, ob seine letzte Aktion den Text der zweiten ChatGPT-Antwort zurückgibt.";
   } else {
     if (!matchingConversation) {
-      createConversation();
-      if (!activeConversation()) return;
+      const restoredConversation = createConversation();
+      if (!restoredConversation) {
+        copyStatus.textContent = "Die ursprüngliche Unterhaltung ist nicht mehr verfügbar und ein neues Gespräch konnte nicht gespeichert werden. Die Schlussantwort bleibt zur Wiederherstellung in der Adresszeile erhalten.";
+        return;
+      }
       if (callback.question && !addMessage("user", "Du", callback.question)) return;
     }
     if (callback.result.length > 12000) {
