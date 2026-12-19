@@ -53,5 +53,7 @@ jobs:
         run: node --check app/app.js
       - name: Test Doppelblick iPhone callback flow
         run: node --test tests/doppelblick-callback.test.mjs
+      - name: Test Doppelblick offline module cache
+        run: node --test tests/doppelblick-pwa-assets.test.mjs
       - name: Test Doppelblick Recovery app
         run: node --test recovery-v2.4/tests/*.test.js
