@@ -1,4 +1,4 @@
-const CACHE_NAME = "doppelblick-shell-v12";
+const CACHE_NAME = "doppelblick-shell-v13";
 const CACHE_PREFIX = "doppelblick-";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./compare.js", "./callback.js", "./manifest.webmanifest", "./SHORTCUT_SETUP.md"];
 
@@ -22,6 +22,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  const allowedPaths = new Set(ASSETS.map((asset) => new URL(asset, self.location.href).pathname));
+  if (!allowedPaths.has(url.pathname)) return;
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       const cached = await cache.match(request);
