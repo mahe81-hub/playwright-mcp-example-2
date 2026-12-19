@@ -8,7 +8,7 @@
   },
   "homepage": "https://github.com/mahe81-hub/playwright-mcp-example-2",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.18.0"
   },
   "license": "Apache-2.0",
   "scripts": {
