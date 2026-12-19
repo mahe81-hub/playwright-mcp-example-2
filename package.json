@@ -14,7 +14,7 @@
   "scripts": {
     "build": "tsc",
     "deploy": "wrangler deploy",
-    "test:security": "node --experimental-strip-types --test tests/security.test.mjs",
+    "test:security": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:bundle": "wrangler deploy --dry-run",
     "types:check": "wrangler types --check"
   },
