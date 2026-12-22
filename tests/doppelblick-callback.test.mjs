@@ -29,3 +29,15 @@ test("recognizes cancellation and error callbacks without pretending success", (
   const cancelled = readShortcutCallback("?doppelblick_conversation=c1&doppelblick_cancelled=1"); assert.equal(cancelled.cancelled, true); assert.equal(cancelled.result, null);
   const failed = readShortcutCallback("?doppelblick_failed=1&errorMessage=Aktion+fehlgeschlagen"); assert.equal(failed.failed, true); assert.equal(failed.error, "Aktion fehlgeschlagen");
 });
+test("rejects non-HTTP schemes even on loopback hosts", () => {
+  const input = { conversationId: "c1", question: "question", transcript: "context" };
+  assert.throws(() => buildShortcutLaunchUrl({ ...input, pageUrl: "ftp://localhost/app" }), /HTTPS/);
+  assert.throws(() => buildShortcutLaunchUrl({ ...input, pageUrl: "http://example.com/app" }), /HTTPS/);
+});
+
+test("allows HTTP only on explicit loopback development hosts", () => {
+  const input = { conversationId: "c1", question: "question", transcript: "context" };
+  assert.doesNotThrow(() => buildShortcutLaunchUrl({ ...input, pageUrl: "http://localhost:8787/app" }));
+  assert.doesNotThrow(() => buildShortcutLaunchUrl({ ...input, pageUrl: "http://127.0.0.1:8787/app" }));
+  assert.doesNotThrow(() => buildShortcutLaunchUrl({ ...input, pageUrl: "http://[::1]:8787/app" }));
+});

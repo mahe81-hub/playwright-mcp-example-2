@@ -3,7 +3,8 @@ const CALLBACK_KEYS = ["result", "doppelblick_result", "doppelblick_question", "
 export function buildShortcutLaunchUrl({ pageUrl, conversationId, question, transcript }) {
   if (typeof pageUrl !== "string" || typeof conversationId !== "string" || !conversationId || typeof question !== "string" || !question.trim() || question.length > 8000 || typeof transcript !== "string" || !transcript.trim() || transcript.length > 24000) throw new TypeError("Invalid Doppelblick shortcut input");
   const page = new URL(pageUrl);
-  if (page.protocol !== "https:" && page.hostname !== "localhost" && page.hostname !== "127.0.0.1") throw new TypeError("Doppelblick callback requires HTTPS");
+  const localHttpPage = page.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(page.hostname);
+  if (page.protocol !== "https:" && !localHttpPage) throw new TypeError("Doppelblick callback requires HTTPS or local HTTP development");
   const callback = new URL(page.origin + page.pathname);
   callback.searchParams.set("doppelblick_conversation", conversationId);
   callback.searchParams.set("doppelblick_question", question.trim());

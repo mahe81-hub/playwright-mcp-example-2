@@ -254,6 +254,10 @@ function receiveDoppelblickResult() {
   } else if (typeof callback.result !== "string" || !callback.result.trim()) {
     copyStatus.textContent = "Der Kurzbefehl ist ohne Schlussantwort zurückgekehrt. Prüfe, ob seine letzte Aktion den Text der zweiten ChatGPT-Antwort zurückgibt.";
   } else {
+    if (callback.result.length > 12000) {
+      copyStatus.textContent = "Die Schlussantwort ist länger als das sichere lokale Nachrichtenlimit. Sie wurde nicht gekürzt gespeichert; der Rücksprung bleibt zur Wiederherstellung in der Adresszeile erhalten.";
+      return;
+    }
     if (!matchingConversation) {
       const restoredConversation = createConversation();
       if (!restoredConversation) {
@@ -261,10 +265,6 @@ function receiveDoppelblickResult() {
         return;
       }
       if (callback.question && !addMessage("user", "Du", callback.question)) return;
-    }
-    if (callback.result.length > 12000) {
-      copyStatus.textContent = "Die Schlussantwort ist länger als das sichere lokale Nachrichtenlimit. Sie wurde nicht gekürzt gespeichert; der Rücksprung bleibt zur Wiederherstellung in der Adresszeile erhalten.";
-      return;
     }
     if (!addMessage("assistant", "Doppelblick · KI-Gegenprüfung", callback.result)) return;
     copyStatus.textContent = "Doppelblick ist abgeschlossen. Die Schlussantwort wurde diesem Gespräch hinzugefügt.";
