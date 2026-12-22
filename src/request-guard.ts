@@ -25,8 +25,19 @@ function isLocalDevelopment(requestUrl: URL): boolean {
 export function guardCanonicalHost(request: Request, resource: string): Response | null {
   const requestUrl = new URL(request.url);
   const resourceUrl = new URL(resource);
-  if (!isLocalDevelopment(requestUrl) &&
-      (resourceUrl.protocol !== "https:" || requestUrl.origin !== resourceUrl.origin)) {
+  const localResource = isLocalDevelopment(resourceUrl);
+  const localRequest = isLocalDevelopment(requestUrl);
+
+  // The HTTP exception is only for a genuinely local resource, and the
+  // request must use that exact configured loopback origin.
+  if (localResource) {
+    if (!localRequest || requestUrl.origin !== resourceUrl.origin) {
+      return rejected(404);
+    }
+    return null;
+  }
+
+  if (resourceUrl.protocol !== "https:" || requestUrl.origin !== resourceUrl.origin) {
     return rejected(404);
   }
   return null;
