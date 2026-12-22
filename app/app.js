@@ -1,3 +1,7 @@
+import { compareAnswers } from "./compare.js";
+import { parseConversations } from "./storage.js";
+import { buildShortcutLaunchUrl, readShortcutCallback, clearShortcutCallback, shouldCreateInitialConversation } from "./callback.js";
+
 const STORAGE_KEY = "doppelblick-local-v1";
 const MAX_CONVERSATIONS = 50;
 const MAX_MESSAGES_PER_CONVERSATION = 200;
@@ -12,6 +16,7 @@ const replyInput = document.querySelector("#reply-input");
 const replyProvider = document.querySelector("#reply-provider");
 const copyStatus = document.querySelector("#copy-status");
 
+let storageLoadError = false;
 let conversations = loadConversations();
 let activeId = conversations[0]?.id ?? null;
 
@@ -25,33 +30,25 @@ function safeTimestamp(value) {
 
 function loadConversations() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item) =>
-      item && typeof item.id === "string" && Array.isArray(item.messages)
-    ).slice(0, MAX_CONVERSATIONS).map((item) => ({
-      id: safeString(item.id, 80),
-      title: safeString(item.title, 80) || "Neues Gespräch",
+    return parseConversations(localStorage.getItem(STORAGE_KEY)).map((item) => ({
+      ...item,
       updatedAt: safeTimestamp(item.updatedAt),
-      messages: item.messages.slice(-MAX_MESSAGES_PER_CONVERSATION).flatMap((message) => {
-        if (!message || typeof message !== "object" || !ALLOWED_ROLES.has(message.role)) return [];
-        const text = safeString(message.text, 12000);
-        if (!text) return [];
-        return [{
-          id: safeString(message.id, 80),
-          role: message.role,
-          author: safeString(message.author, 32) || "Unbekannt",
-          text,
-          createdAt: safeTimestamp(message.createdAt)
-        }];
-      })
-    })).filter((item) => item.id);
+      messages: item.messages.map((message) => ({
+        ...message,
+        createdAt: safeTimestamp(message.createdAt)
+      }))
+    }));
   } catch {
+    storageLoadError = true;
     return [];
   }
 }
 
 function persist() {
+  if (storageLoadError) {
+    copyStatus.textContent = "Speicherfehler: Vorhandene lokale Daten werden nicht überschrieben. Bitte keine neuen Gespräche anlegen und Safari-Website-Daten nicht löschen, bis der Speicherinhalt gesichert oder geprüft wurde.";
+    return false;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
     return true;
@@ -66,6 +63,11 @@ function makeId() {
 }
 
 function createConversation() {
+  if (storageLoadError) {
+    copyStatus.textContent = "Neues Gespräch nicht möglich: Der vorhandene lokale Speicher konnte nicht sicher gelesen werden und wird deshalb nicht überschrieben.";
+    return null;
+  }
+  if (conversations.length >= MAX_CONVERSATIONS && !window.confirm("Du hast bereits 50 Gespräche. Wenn du fortfährst, wird das älteste Gespräch aus der App-Liste entfernt. Möchtest du fortfahren?")) return null;
   const previousConversations = [...conversations];
   const previousActiveId = activeId;
   const item = { id: makeId(), title: "Neues Gespräch", updatedAt: Date.now(), messages: [] };
@@ -78,10 +80,11 @@ function createConversation() {
       ? previousActiveId
       : conversations[0]?.id ?? null;
     render();
-    return;
+    return null;
   }
   render();
   messageInput.focus();
+  return item;
 }
 
 function activeConversation() {
@@ -147,7 +150,7 @@ function render() {
     const empty = element("div", "empty-state");
     empty.append(element("div", "spark", "✦"));
     empty.append(element("h3", "", "Ein Gedanke. Zwei Blickwinkel."));
-    empty.append(element("p", "", "Schreibe deine Aufgabe. Danach kannst du den Text bewusst an ChatGPT oder Claude übergeben und die Antwort hier speichern."));
+    empty.append(element("p", "", "Schreibe deine Aufgabe und starte Doppelblick. Nach der einmaligen Kurzbefehl-Einrichtung prüfen ChatGPT und Claude die Antworten nacheinander."));
     messagesEl.append(empty);
   } else {
     for (const message of conversation.messages) {
@@ -158,6 +161,8 @@ function render() {
     }
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
+  const comparisonOutput = document.querySelector("#comparison-result");
+  if (comparisonOutput) comparisonOutput.textContent = "Speichere zuerst je eine Antwort von ChatGPT und Claude. Der Vergleich läuft vollständig lokal.";
 }
 
 function buildHandoffText(provider) {
@@ -215,17 +220,84 @@ function buildHandoffText(provider) {
   ].join("\n");
 }
 
-async function copyFor(provider) {
+function startDoppelblick() {
+  const conversation = activeConversation();
+  if (!conversation || !conversation.messages.some((message) => message.role === "user")) {
+    copyStatus.textContent = "Schreibe zuerst deine Frage und füge sie dem Gespräch hinzu.";
+    return;
+  }
+  const transcript = conversation.messages.map((message) => message.author + ":\n" + message.text).join("\n\n").slice(-MAX_HANDOFF_CHARS);
+  const question = [...conversation.messages].reverse().find((message) => message.role === "user")?.text ?? "";
+  let shortcutUrl;
+  try {
+    shortcutUrl = buildShortcutLaunchUrl({ pageUrl: location.href, conversationId: conversation.id, question, transcript });
+  } catch {
+    copyStatus.textContent = "Doppelblick konnte den iPhone-Kurzbefehl nicht vorbereiten. Prüfe die Einrichtungsanleitung und die HTTPS-Adresse.";
+    return;
+  }
+  copyStatus.textContent = "Öffne den iPhone-Kurzbefehl „Doppelblick“ …";
+  // Navigation is intentionally initiated directly by the user's tap.
+  location.href = shortcutUrl;
+}
+
+function receiveDoppelblickResult() {
+  const callback = readShortcutCallback(location.search);
+  if (!callback.hasCallback) return;
+  const matchingConversation = callback.conversationId
+    ? conversations.find((item) => item.id === callback.conversationId)
+    : null;
+  if (matchingConversation) activeId = matchingConversation.id;
+  if (callback.error || callback.failed) {
+    copyStatus.textContent = "Der iPhone-Kurzbefehl ist fehlgeschlagen: " + (callback.error || "Unbekannter Fehler.");
+  } else if (callback.cancelled) {
+    copyStatus.textContent = "Der Doppelblick-Durchlauf wurde abgebrochen.";
+  } else if (typeof callback.result !== "string" || !callback.result.trim()) {
+    copyStatus.textContent = "Der Kurzbefehl ist ohne Schlussantwort zurückgekehrt. Prüfe, ob seine letzte Aktion den Text der zweiten ChatGPT-Antwort zurückgibt.";
+  } else {
+    if (callback.result.length > 12000) {
+      copyStatus.textContent = "Die Schlussantwort ist länger als das sichere lokale Nachrichtenlimit. Sie wurde nicht gekürzt gespeichert; der Rücksprung bleibt zur Wiederherstellung in der Adresszeile erhalten.";
+      return;
+    }
+    if (!matchingConversation) {
+      const restoredConversation = createConversation();
+      if (!restoredConversation) {
+        copyStatus.textContent = "Die ursprüngliche Unterhaltung ist nicht mehr verfügbar und ein neues Gespräch konnte nicht gespeichert werden. Die Schlussantwort bleibt zur Wiederherstellung in der Adresszeile erhalten.";
+        return;
+      }
+      if (callback.question && !addMessage("user", "Du", callback.question)) return;
+    }
+    if (!addMessage("assistant", "Doppelblick · KI-Gegenprüfung", callback.result)) return;
+    copyStatus.textContent = "Doppelblick ist abgeschlossen. Die Schlussantwort wurde diesem Gespräch hinzugefügt.";
+  }
+  const params = new URLSearchParams(location.search);
+  clearShortcutCallback(params);
+  const remaining = params.toString();
+  history.replaceState({}, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
+}
+
+async function handoffTo(provider) {
   const text = buildHandoffText(provider);
   if (!text) {
     copyStatus.textContent = "Bitte schreibe zuerst eine Nachricht.";
     return;
   }
+
+  // Open synchronously inside the tap handler so iOS Safari can treat it as a user-initiated navigation.
+  const destination = provider === "ChatGPT" ? "https://chatgpt.com/" : "https://claude.ai/";
+  const openedWindow = window.open(destination, "_blank");
+  if (openedWindow) openedWindow.opener = null;
+  const opened = Boolean(openedWindow);
+
   try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
     await navigator.clipboard.writeText(text);
-    copyStatus.textContent = "Text für " + provider + " kopiert. Öffne " + provider + " und füge ihn dort ein.";
+    copyStatus.textContent = opened
+      ? "Auftrag kopiert und " + provider + " geöffnet. Dort einfügen und absenden."
+      : "Auftrag kopiert. Der Browser hat das Öffnen blockiert – öffne " + provider + " über den Browser und füge den Auftrag ein.";
   } catch {
-    copyStatus.textContent = "Kopieren wurde vom Browser blockiert. Bitte markiere den Chattext und kopiere ihn manuell.";
+    copyStatus.textContent = opened
+      ? provider + " ist geöffnet. Kopieren wurde blockiert; kehre zurück und kopiere den Auftrag manuell."
+      : "Öffnen und Kopieren wurden blockiert. Nutze die Browserfreigabe oder kopiere den Chattext manuell.";
   }
 }
 
@@ -237,7 +309,7 @@ document.querySelector("#message-form").addEventListener("submit", (event) => {
   if (!activeConversation()) createConversation();
   if (addMessage("user", "Du", text)) {
     messageInput.value = "";
-    messageInput.focus();
+    startDoppelblick();
   }
 });
 document.querySelector("#reply-form").addEventListener("submit", (event) => {
@@ -265,11 +337,49 @@ document.querySelector("#delete-chat").addEventListener("click", () => {
   }
   render();
 });
-document.querySelector("#copy-chatgpt").addEventListener("click", () => copyFor("ChatGPT"));
-document.querySelector("#copy-claude").addEventListener("click", () => copyFor("Claude"));
+document.querySelector("#start-doppelblick").addEventListener("click", startDoppelblick);
+document.querySelector("#handoff-chatgpt").addEventListener("click", () => handoffTo("ChatGPT"));
+document.querySelector("#handoff-claude").addEventListener("click", () => handoffTo("Claude"));
 
-if (!activeId) createConversation();
+function compareStoredAnswers() {
+  const conversation = activeConversation();
+  const output = document.querySelector("#comparison-result");
+  if (!conversation || !output) return;
+  const latest = (author) => [...conversation.messages].reverse().find((message) => message.role === "assistant" && message.author === author);
+  const chatgpt = latest("ChatGPT");
+  const claude = latest("Claude");
+  if (!chatgpt || !claude) {
+    output.textContent = "Für den Vergleich benötige ich mindestens eine gespeicherte Antwort von ChatGPT und eine von Claude im aktuellen Gespräch.";
+    return;
+  }
+  const result = compareAnswers(chatgpt.text, claude.text);
+  const makeList = (items) => items.length ? items.map((item) => "• " + item).join("\n") : "• Keine zusätzlichen Aussagen erkannt.";
+  output.textContent = [
+    "LOKALER TEXTVERGLEICH – KEIN KI-KONSENS",
+    "",
+    "ÄHNLICHE AUSSAGEN (keine Wahrheitsprüfung)",
+    result.shared.length
+      ? result.shared.map((item) => "• ChatGPT: " + item.chatgpt + "\n  Claude: " + item.claude).join("\n")
+      : "• Keine ausreichend ähnlichen Sätze erkannt.",
+    "",
+    "NUR IN DER CHATGPT-ANTWORT",
+    makeList(result.onlyChatGPT),
+    "",
+    "NUR IN DER CLAUDE-ANTWORT",
+    makeList(result.onlyClaude),
+    "",
+    "WICHTIG: Unterschiedliche Aussagen sind nicht automatisch Widersprüche. Ähnliche Aussagen sind nicht automatisch richtig. Prüfe Zahlen, Quellen, Bedingungen und Gegenbeispiele separat."
+  ].join("\n");
+}
+
+document.querySelector("#compare-answers").addEventListener("click", compareStoredAnswers);
+
+if (shouldCreateInitialConversation(activeId, storageLoadError, location.search)) createConversation();
 else render();
+if (storageLoadError) {
+  copyStatus.textContent = "Speicherfehler: Die vorhandenen lokalen Daten konnten nicht gelesen werden und werden nicht überschrieben. Bitte keine neuen Gespräche anlegen und Safari-Website-Daten nicht löschen, bis der Speicherinhalt gesichert oder geprüft wurde.";
+}
+receiveDoppelblickResult();
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => {
