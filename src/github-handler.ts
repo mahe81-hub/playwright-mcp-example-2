@@ -1,4 +1,5 @@
 import { hasAmbiguousCallbackParams, isAllowedGitHubIdentity, readGitHubAccessToken } from "./oauth-validation";
+import { guardCanonicalHost } from "./request-guard";
 import {
   AuthorizationError,
   authorizationErrorRedirect,
@@ -147,12 +148,9 @@ async function revokeGitHubToken(
 export const GitHubHandler: ExportedHandler<OAuthEnv> = {
   async fetch(request, bindings) {
     const url = new URL(request.url);
-    const configuredResource = new URL(bindings.MCP_RESOURCE);
-    const isLocalDevelopment = url.protocol === "http:" && ["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname);
-    if (!isLocalDevelopment && (configuredResource.protocol !== "https:" || url.origin !== configuredResource.origin)) {
-      return new Response("Not Found", { status: 404, headers: noStoreHeaders() });
-    }
-    const callbackOrigin = isLocalDevelopment ? url.origin : configuredResource.origin;
+    const hostRejection = guardCanonicalHost(request, bindings.MCP_RESOURCE);
+    if (hostRejection) return hostRejection;
+    const callbackOrigin = new URL(bindings.MCP_RESOURCE).origin;
     const oauth = bindings.OAUTH_PROVIDER;
 
     if (url.pathname === "/authorize" && request.method === "GET") {
