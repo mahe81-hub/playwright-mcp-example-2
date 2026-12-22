@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildShortcutLaunchUrl, readShortcutCallback, clearShortcutCallback } from "../app/callback.js";
+import { buildShortcutLaunchUrl, readShortcutCallback, clearShortcutCallback, shouldCreateInitialConversation } from "../app/callback.js";
 
 test("builds an encoded shortcut URL with same-origin success, cancel and error callbacks", () => {
   const transcript = "Du:\nPrüfe 50 % & Rückkehr? äöü";
@@ -40,4 +40,12 @@ test("allows HTTP only on explicit loopback development hosts", () => {
   assert.doesNotThrow(() => buildShortcutLaunchUrl({ ...input, pageUrl: "http://localhost:8787/app" }));
   assert.doesNotThrow(() => buildShortcutLaunchUrl({ ...input, pageUrl: "http://127.0.0.1:8787/app" }));
   assert.doesNotThrow(() => buildShortcutLaunchUrl({ ...input, pageUrl: "http://[::1]:8787/app" }));
+});
+
+test("does not create a blank conversation before restoring a pending shortcut callback", () => {
+  assert.equal(shouldCreateInitialConversation(null, false, "?doppelblick_conversation=c1&result=answer"), false);
+  assert.equal(shouldCreateInitialConversation(null, false, "?doppelblick_conversation=c1&doppelblick_cancelled=1"), false);
+  assert.equal(shouldCreateInitialConversation(null, false, ""), true);
+  assert.equal(shouldCreateInitialConversation("c1", false, ""), false);
+  assert.equal(shouldCreateInitialConversation(null, true, ""), false);
 });

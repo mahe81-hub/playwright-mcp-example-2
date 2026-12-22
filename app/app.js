@@ -1,6 +1,6 @@
 import { compareAnswers } from "./compare.js";
 import { parseConversations } from "./storage.js";
-import { buildShortcutLaunchUrl, readShortcutCallback, clearShortcutCallback } from "./callback.js";
+import { buildShortcutLaunchUrl, readShortcutCallback, clearShortcutCallback, shouldCreateInitialConversation } from "./callback.js";
 
 const STORAGE_KEY = "doppelblick-local-v1";
 const MAX_CONVERSATIONS = 50;
@@ -374,7 +374,7 @@ function compareStoredAnswers() {
 
 document.querySelector("#compare-answers").addEventListener("click", compareStoredAnswers);
 
-if (!activeId && !storageLoadError) createConversation();
+if (shouldCreateInitialConversation(activeId, storageLoadError, location.search)) createConversation();
 else render();
 if (storageLoadError) {
   copyStatus.textContent = "Speicherfehler: Die vorhandenen lokalen Daten konnten nicht gelesen werden und werden nicht überschrieben. Bitte keine neuen Gespräche anlegen und Safari-Website-Daten nicht löschen, bis der Speicherinhalt gesichert oder geprüft wurde.";

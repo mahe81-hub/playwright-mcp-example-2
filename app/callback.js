@@ -25,6 +25,10 @@ export function readShortcutCallback(search) {
   return { hasCallback: Boolean(result !== null || error || cancelled || failed || conversationId), result, error, cancelled, failed, conversationId, question };
 }
 
+export function shouldCreateInitialConversation(activeId, storageLoadError, search) {
+  return !activeId && !storageLoadError && !readShortcutCallback(search).hasCallback;
+}
+
 export function clearShortcutCallback(params) {
   for (const key of CALLBACK_KEYS) params.delete(key);
   return params;
