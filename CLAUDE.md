@@ -43,7 +43,7 @@ Before any cross-assistant handoff or review, read [COLLABORATION.md](./COLLABOR
 - Full OAuth consent-to-token runtime integration has not yet been verified end to end.
 - Simultaneous browser sessions from multiple MCP clients remain unverified with the current legacy Playwright package line. Do not upgrade blindly; inspect upstream compatibility and test first.
 - OpenAI's current custom-MCP documentation lists Business and Enterprise/Edu on ChatGPT web; the current ChatGPT Free iPhone app does not support attaching this custom MCP server. Do not spend time trying to bypass this client-side product limitation with Worker changes.
-- The former `.github/workflows/claude-bridge.yml` workflow is not present in the current repository. It must not be described as an available or merged collaboration channel. No Anthropic API call, prepaid API balance, or paid model invocation is authorized. Use only a verified free, manual handoff unless the user explicitly changes the absolute no-cost rule.
+- The former `.github/workflows/claude-bridge.yml` workflow is not present in the current repository. It must not be described as an available or merged collaboration channel. No Anthropic API call, prepaid API balance, or paid model invocation is authorized. Use only official, user-initiated iOS app intents/Shortcuts that run within existing consumer-plan limits (for example, ChatGPT Extension Model and Claude Ask Claude), or a manual handoff. Never substitute paid APIs, relays, browser automation, or additional services.
 
 ## Recommended workflow
 1. Inspect current main, open PRs, workflow runs, source, tests, lockfiles, and relevant official documentation before proposing changes.
