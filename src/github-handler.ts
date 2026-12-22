@@ -147,6 +147,7 @@ async function revokeGitHubToken(
 
 export const GitHubHandler: ExportedHandler<OAuthEnv> = {
   async fetch(request, bindings) {
+    const url = new URL(request.url);
     const hostRejection = guardCanonicalHost(request, bindings.MCP_RESOURCE);
     if (hostRejection) return hostRejection;
     const callbackOrigin = new URL(bindings.MCP_RESOURCE).origin;
