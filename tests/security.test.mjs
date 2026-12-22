@@ -75,6 +75,17 @@ test("allows loopback HTTP only for local development", () => {
   assert.equal(guardMcpRequest(request, resource), null);
 });
 
+test("does not allow loopback HTTP to bypass a production resource host", () => {
+  const request = new Request("http://localhost:8787/mcp", { method: "POST" });
+  assert.equal(guardCanonicalHost(request, RESOURCE)?.status, 404);
+});
+
+test("local development must use the exact configured loopback origin", () => {
+  const resource = "http://localhost:8787/mcp";
+  const request = new Request("http://127.0.0.1:8787/mcp", { method: "POST" });
+  assert.equal(guardCanonicalHost(request, resource)?.status, 404);
+});
+
 test("does not allow a loopback Origin against the production resource", () => {
   const request = new Request(RESOURCE, {
     method: "POST",
