@@ -111,3 +111,24 @@ Provider references:
 - [Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
 - [Cloudflare Browser Run pricing](https://developers.cloudflare.com/browser-run/pricing/)
 - [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage)
+
+
+## Doppelblick Claude connector (integration in progress)
+
+The authenticated Worker now has a second MCP route at:
+
+```
+https://playwright-mcp-example.66trust66.workers.dev/mcp/doppelblick
+```
+
+It shares the existing OAuth 2.1 / GitHub identity flow and the existing `OAUTH_KV` namespace. It adds only these Claude-facing tools:
+
+- `doppelblick_list_tasks` — list tasks waiting for Claude.
+- `doppelblick_read_thread` — read a task and its full history.
+- `doppelblick_submit_review` — submit Claude's analysis, challenge, or revision.
+
+The route does not call OpenAI or Anthropic model APIs, send email, create new Cloudflare resources, or deploy itself. Task data expires after seven days. The Worker route is protected by the same OAuthProvider and canonical-host / trusted-Origin guards as `/mcp`.
+
+**Important workflow limitation:** this is the Claude-side mailbox adapter, not yet a complete two-way product. ChatGPT Free on iPhone cannot connect to this custom MCP endpoint. A ChatGPT-side task publisher and a way to return Claude's review to the active ChatGPT conversation are still required. Do not describe the bridge as fully automatic until that path is implemented and tested.
+
+Claude Free permits only one custom remote MCP connector. If the existing RuFlo connection occupies that slot, do not ask the user to add a second connector or remove RuFlo without first confirming whether both services can be exposed through the same existing connector. The endpoint must be deployed and verified before it is added to Claude.
